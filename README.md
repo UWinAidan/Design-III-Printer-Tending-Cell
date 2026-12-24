@@ -18,7 +18,7 @@ This repository is an archive of our submitted work for viewing. It is not set u
 | [`reports/presentations/`](reports/presentations/) | Proposal and progress presentations |
 | [`reports/purchasing/`](reports/purchasing/) | Parts list revisions submitted for purchasing |
 | [`documentation/`](documentation/) | Final parts list |
-| [`cad/`](cad/) | Autodesk Inventor CAD (parts, assemblies, iLogic rules) and STEP exports |
+| [`cad/`](cad/) | Autodesk Inventor CAD (parts, assemblies, iLogic rules) |
 | [`code/`](code/) | Plate parsing, cell controller, ROS 2 / MoveIt / Gazebo simulation, browser demos |
 
 ## Third-party material
