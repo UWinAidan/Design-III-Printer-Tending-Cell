@@ -1,0 +1,30 @@
+# Cell layout. World origin = centre of the UR base, on the table top. +X points toward the printer.
+# Units: metres and radians. ALL POSITIONS ARE PLACEHOLDERS until the real cell is measured.
+
+ur_base: {xyz: [0.0, 0.0, 0.0], rpy: [0.0, 0.0, 0.0]}
+
+table: {size: [1.6, 1.0, 0.04], xyz: [0.15, 0.0, -0.02]}   # box centre
+
+# Bambu X1C from the team CAD (cad/PRINTER/Printer.stp). Printer frame origin = centre of its footprint
+# on the table; yaw 0 means the door faces the robot (-X). Outer size 0.388 x 0.388 x 0.491 m incl. feet.
+printer:
+  xyz: [0.62, 0.0, 0.0]          # footprint centre on the table (MEASURE in the real cell)
+  yaw: 0.0
+  ams_on_top: true               # AMS 2 Pro sitting on the top door
+  # Not in the CAD (exterior only). PLACEHOLDERS:
+  # bed_height and gantry_keepout_height will be FIXED BY OUR CUSTOM END G-CODE (bed moved to a set Z and the
+  # toolhead parked at a set XY before the arm reaches in); update them once that G-code exists and is measured.
+  bed_height: 0.12               # top of the build plate above the table at the plate-removal bed position
+  gantry_keepout_height: 0.06    # keep-out band under the top for the parked toolhead and gantry
+  # ASSUMED until measured: gap from the printer's front face (door plane) back to the front edge of the plate
+  bed_front_gap: 0.06
+  bed_size: [0.256, 0.256]
+
+plate_holder:   {xyz: [0.05, -0.45, 0.0], size: [0.30, 0.30, 0.10]}
+flex_station:   {xyz: [0.05, 0.45, 0.0], size: [0.32, 0.32, 0.12]}
+camera:         {xyz: [0.05, 0.45, 0.65], rpy: [0.0, 1.5708, 0.0]}  # looking down at the flex station
+bins:
+  - {xyz: [-0.40, -0.30, 0.0], size: [0.18, 0.18, 0.12]}
+  - {xyz: [-0.40, -0.10, 0.0], size: [0.18, 0.18, 0.12]}
+  - {xyz: [-0.40,  0.10, 0.0], size: [0.18, 0.18, 0.12]}
+  - {xyz: [-0.40,  0.30, 0.0], size: [0.18, 0.18, 0.12]}

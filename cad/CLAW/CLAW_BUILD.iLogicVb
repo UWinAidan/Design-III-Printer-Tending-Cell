@@ -1,0 +1,401 @@
+' CLAW_BUILD.iLogicVb  (Design III project)
+'
+' Builds the part claw from CLAW_PARAMETERS.xlsx: five parts and a constrained
+' assembly. Every sketch dimension and extrude distance uses the parameter names
+' from the workbook (linked, Start Cell A2), so editing the workbook and clicking
+' Update reshapes the parts. After the build they are ordinary Inventor parts:
+' edit, add or delete features freely. Run this rule ONCE; it will not overwrite.
+'
+' HOW TO RUN
+'   1. Put CLAW_PARAMETERS.xlsx in the folder you want the claw in (or its parent).
+'   2. File > New > Assembly (metric). Save it in that folder, e.g. ASSY_CLAW.iam.
+'   3. Unload any add-in that reacts to new/saved parts (Tools > Add-Ins).
+'   4. Manage > iLogic Browser > External Rules > add this file, run it.
+'
+' PARTS (saved next to the assembly)
+'   CLAW_BASE.ipt        base plate, 4 pivot holes (right drive pivot = servo hub hole)
+'   CLAW_LINK_DRIVE.ipt  drive link with a gear BLANK at its base pivot (x2)
+'   CLAW_LINK_IDLER.ipt  idler link (x2)
+'   CLAW_FINGER_R.ipt / CLAW_FINGER_L.ipt  fingers (jaw faces toward the centre)
+'
+' LAYOUT  (part and assembly origins)
+'   Base plate in the XY plane, top face at Z = 0, plate extends to -Z.
+'   Claw centreline = Y axis; fingers point to -Y (the approach direction).
+'   Drive pivots at (+/-Drive_Pivot_Offset, 0); idler pivots Pivot_Spacing above.
+'   Layers above the plate: drive links Z_Drive, idler links Z_Idler, fingers Z_Finger.
+'   Links: base pivot at the origin, other pivot at (Link_Length, 0).
+'   Fingers: lower pin at the origin, upper pin at (0, Pivot_Spacing).
+'   Each pivot has a named work axis (PIV_*, PIN_*) used by the assembly constraints.
+'
+' AFTER THE BUILD
+'   - Gears: the drive link has a plain disc (Gear_Outer_Dia). Cut the teeth with
+'     Design > Spur Gear, choosing the disc's cylindrical face (module Gear_Module,
+'     Gear_Teeth teeth). The two blanks overlap slightly until the teeth are cut.
+'   - The right drive link is driven by the servo: give that one a horn mount
+'     instead of the bearing pocket (make it a separate part when you do).
+'   - Pose: the assembly angle constraints use Link_Angle_Now (set Jaw_Open_Now in
+'     the workbook). If the links swing the wrong way, change the sign in the
+'     CLAW_R_ANGLE / CLAW_L_ANGLE constraint expressions.
+
+Sub Main()
+    Dim doc As Document = ThisApplication.ActiveDocument
+    If doc Is Nothing OrElse doc.DocumentType <> DocumentTypeEnum.kAssemblyDocumentObject Then
+        MessageBox.Show("Open (and save) an empty assembly first.", "Claw build") : Exit Sub
+    End If
+    Dim asmDoc As AssemblyDocument = doc
+    If asmDoc.FullFileName = "" Then
+        MessageBox.Show("Save the assembly first, in the folder where the claw parts should go.", "Claw build") : Exit Sub
+    End If
+    Dim folder As String = System.IO.Path.GetDirectoryName(asmDoc.FullFileName)
+    Dim xls As String = System.IO.Path.Combine(folder, "CLAW_PARAMETERS.xlsx")
+    If Not System.IO.File.Exists(xls) Then xls = System.IO.Path.Combine(System.IO.Directory.GetParent(folder).FullName, "CLAW_PARAMETERS.xlsx")
+    If Not System.IO.File.Exists(xls) Then
+        MessageBox.Show("CLAW_PARAMETERS.xlsx not found in " & folder & " or its parent folder.", "Claw build") : Exit Sub
+    End If
+
+    Dim fBase As String = System.IO.Path.Combine(folder, "CLAW_BASE.ipt")
+    Dim fDrive As String = System.IO.Path.Combine(folder, "CLAW_LINK_DRIVE.ipt")
+    Dim fIdler As String = System.IO.Path.Combine(folder, "CLAW_LINK_IDLER.ipt")
+    Dim fFingR As String = System.IO.Path.Combine(folder, "CLAW_FINGER_R.ipt")
+    Dim fFingL As String = System.IO.Path.Combine(folder, "CLAW_FINGER_L.ipt")
+    For Each f As String In New String() {fBase, fDrive, fIdler, fFingR, fFingL}
+        If System.IO.File.Exists(f) Then
+            MessageBox.Show(System.IO.Path.GetFileName(f) & " already exists. This rule only builds new parts; delete or rename the old ones first.", "Claw build") : Exit Sub
+        End If
+    Next
+
+    Dim stage As String = ""
+    SharedVariable("CLAW_STEP") = ""
+    Try
+        stage = "base plate" : BuildBase(fBase, xls)
+        stage = "drive link" : BuildLink(fDrive, xls, True)
+        stage = "idler link" : BuildLink(fIdler, xls, False)
+        stage = "right finger" : BuildFinger(fFingR, xls, True)
+        stage = "left finger" : BuildFinger(fFingL, xls, False)
+        stage = "assembly" : Assemble(asmDoc, xls, fBase, fDrive, fIdler, fFingR, fFingL)
+    Catch ex As Exception
+        MessageBox.Show("Stopped while building the " & stage & ", at step: " & CStr(SharedVariable("CLAW_STEP")) & vbCrLf & ex.Message, "Claw build")
+        Exit Sub
+    End Try
+    MessageBox.Show("Claw built: 5 parts and the assembly." & vbCrLf & _
+        "Next: cut the gear teeth on CLAW_LINK_DRIVE (Spur Gear generator on the disc face), then save the assembly.", "Claw build")
+End Sub
+
+' ---------- part builders ----------
+
+Sub BuildBase(path As String, xls As String)
+    Dim pd As PartDocument = NewPart(xls)
+    Dim cd As PartComponentDefinition = pd.ComponentDefinition
+    Dim o As SketchPoint = Nothing, xAx As SketchLine = Nothing, yAx As SketchLine = Nothing
+    Dim sk As PlanarSketch = SkSetup(cd, "PLATE", o, xAx, yAx)
+    Dim w As Double = PV(cd, "Plate_Half_Width"), tp As Double = PV(cd, "Plate_Top"), bt As Double = PV(cd, "Plate_Bottom")
+    Dim c1 As SketchPoint = Pt(sk, o, xAx, yAx, -w, tp, "Plate_Half_Width", "Plate_Top")
+    Dim c2 As SketchPoint = Pt(sk, o, xAx, yAx, w, tp, "Plate_Half_Width", "Plate_Top")
+    Dim c3 As SketchPoint = Pt(sk, o, xAx, yAx, w, -bt, "Plate_Half_Width", "Plate_Bottom")
+    Dim c4 As SketchPoint = Pt(sk, o, xAx, yAx, -w, -bt, "Plate_Half_Width", "Plate_Bottom")
+    Quad(sk, c1, c2, c3, c4)
+    Extr(cd, sk, PartFeatureOperationEnum.kNewBodyOperation, "Plate_Thickness", PartFeatureExtentDirectionEnum.kNegativeExtentDirection).Name = "PLATE"
+
+    Dim hs As PlanarSketch = SkSetup(cd, "PIVOT_HOLES", o, xAx, yAx)
+    Dim b As Double = PV(cd, "Drive_Pivot_Offset"), h As Double = PV(cd, "Pivot_Spacing")
+    Dim pDR As SketchPoint = Pt(hs, o, xAx, yAx, b, 0, "Drive_Pivot_Offset", "")
+    Dim pDL As SketchPoint = Pt(hs, o, xAx, yAx, -b, 0, "Drive_Pivot_Offset", "")
+    Dim pIR As SketchPoint = Pt(hs, o, xAx, yAx, b, h, "Drive_Pivot_Offset", "Pivot_Spacing")
+    Dim pIL As SketchPoint = Pt(hs, o, xAx, yAx, -b, h, "Drive_Pivot_Offset", "Pivot_Spacing")
+    Circ(hs, pDR, PV(cd, "Servo_Shaft_Clear"), "Servo_Shaft_Clear")
+    Circ(hs, pDL, PV(cd, "Pin_Dia"), "Pin_Dia")
+    Circ(hs, pIR, PV(cd, "Pin_Dia"), "Pin_Dia")
+    Circ(hs, pIL, PV(cd, "Pin_Dia"), "Pin_Dia")
+    CutThrough(cd, hs).Name = "PIVOT_HOLES"
+
+    PivotAxis(cd, pDR, "PIV_DR") : PivotAxis(cd, pDL, "PIV_DL")
+    PivotAxis(cd, pIR, "PIV_IR") : PivotAxis(cd, pIL, "PIV_IL")
+    Stp("save " & System.IO.Path.GetFileName(path))
+    pd.SaveAs(path, False) : pd.Close(True)
+End Sub
+
+Sub BuildLink(path As String, xls As String, isDrive As Boolean)
+    Dim pd As PartDocument = NewPart(xls)
+    Dim cd As PartComponentDefinition = pd.ComponentDefinition
+    Dim o As SketchPoint = Nothing, xAx As SketchLine = Nothing, yAx As SketchLine = Nothing
+    Dim sk As PlanarSketch = SkSetup(cd, "LINK", o, xAx, yAx)
+    Dim lk As Double = PV(cd, "Link_Length"), hw As Double = PV(cd, "Link_Half_Width"), bo As Double = PV(cd, "Boss_Dia")
+    Dim r1 As SketchPoint = Pt(sk, o, xAx, yAx, 0, -hw, "", "Link_Half_Width")
+    Dim r2 As SketchPoint = Pt(sk, o, xAx, yAx, lk, -hw, "Link_Length", "Link_Half_Width")
+    Dim r3 As SketchPoint = Pt(sk, o, xAx, yAx, lk, hw, "Link_Length", "Link_Half_Width")
+    Dim r4 As SketchPoint = Pt(sk, o, xAx, yAx, 0, hw, "", "Link_Half_Width")
+    Quad(sk, r1, r2, r3, r4)
+    Extr(cd, sk, PartFeatureOperationEnum.kNewBodyOperation, "Link_Thickness", PartFeatureExtentDirectionEnum.kPositiveExtentDirection).Name = "LINK"
+
+    ' Round ends in their own sketch (each profile stays a simple loop)
+    Dim bs As PlanarSketch = SkSetup(cd, "LINK_ENDS", o, xAx, yAx)
+    Dim pB As SketchPoint = Pt(bs, o, xAx, yAx, lk, 0, "Link_Length", "")
+    Circ(bs, o, bo, "Boss_Dia")
+    Circ(bs, pB, bo, "Boss_Dia")
+    Extr(cd, bs, PartFeatureOperationEnum.kJoinOperation, "Link_Thickness", PartFeatureExtentDirectionEnum.kPositiveExtentDirection).Name = "LINK_ENDS"
+
+    If isDrive Then
+        Dim gs As PlanarSketch = SkSetup(cd, "GEAR_BLANK", o, xAx, yAx)
+        Circ(gs, o, PV(cd, "Gear_Outer_Dia"), "Gear_Outer_Dia")
+        Extr(cd, gs, PartFeatureOperationEnum.kJoinOperation, "Link_Thickness", PartFeatureExtentDirectionEnum.kPositiveExtentDirection).Name = "GEAR_BLANK"
+    End If
+
+    Dim hs As PlanarSketch = SkSetup(cd, "BEARING_POCKETS", o, xAx, yAx)
+    Dim hB As SketchPoint = Pt(hs, o, xAx, yAx, lk, 0, "Link_Length", "")
+    Circ(hs, o, PV(cd, "Bearing_OD"), "Bearing_OD")
+    Circ(hs, hB, PV(cd, "Bearing_OD"), "Bearing_OD")
+    CutThrough(cd, hs).Name = "BEARING_POCKETS"
+
+    PivotAxis(cd, cd.WorkPoints.Item(1), "PIV_A")
+    PivotAxis(cd, hB, "PIV_B")
+    Stp("save " & System.IO.Path.GetFileName(path))
+    pd.SaveAs(path, False) : pd.Close(True)
+End Sub
+
+Sub BuildFinger(path As String, xls As String, isRight As Boolean)
+    Dim pd As PartDocument = NewPart(xls)
+    Dim cd As PartComponentDefinition = pd.ComponentDefinition
+    Dim o As SketchPoint = Nothing, xAx As SketchLine = Nothing, yAx As SketchLine = Nothing
+    Dim sk As PlanarSketch = SkSetup(cd, "FINGER", o, xAx, yAx)
+    Dim sg As Double = If(isRight, 1.0, -1.0)
+    Dim xin As Double = -sg * PV(cd, "Finger_Inner_Edge")   ' jaw face, toward the claw centre
+    Dim xout As Double = sg * PV(cd, "Finger_Right_Edge")   ' outer edge
+    Dim tp As Double = PV(cd, "Finger_Top"), lf As Double = PV(cd, "Finger_Length"), h As Double = PV(cd, "Pivot_Spacing")
+    Dim q1 As SketchPoint = Pt(sk, o, xAx, yAx, xin, tp, "Finger_Inner_Edge", "Finger_Top")
+    Dim q2 As SketchPoint = Pt(sk, o, xAx, yAx, xout, tp, "Finger_Right_Edge", "Finger_Top")
+    Dim q3 As SketchPoint = Pt(sk, o, xAx, yAx, xout, -lf, "Finger_Right_Edge", "Finger_Length")
+    Dim q4 As SketchPoint = Pt(sk, o, xAx, yAx, xin, -lf, "Finger_Inner_Edge", "Finger_Length")
+    Quad(sk, q1, q2, q3, q4)   ' the bar covers both pin bosses (see the Checks sheet)
+    Extr(cd, sk, PartFeatureOperationEnum.kNewBodyOperation, "Finger_Thickness", PartFeatureExtentDirectionEnum.kPositiveExtentDirection).Name = "FINGER"
+
+    Dim hs As PlanarSketch = SkSetup(cd, "PIN_HOLES", o, xAx, yAx)
+    Dim hU As SketchPoint = Pt(hs, o, xAx, yAx, 0, h, "", "Pivot_Spacing")
+    Circ(hs, o, PV(cd, "Pin_Dia"), "Pin_Dia")
+    Circ(hs, hU, PV(cd, "Pin_Dia"), "Pin_Dia")
+    CutThrough(cd, hs).Name = "PIN_HOLES"
+
+    PivotAxis(cd, cd.WorkPoints.Item(1), "PIN_LOW")
+    PivotAxis(cd, hU, "PIN_UP")
+    Stp("save " & System.IO.Path.GetFileName(path))
+    pd.SaveAs(path, False) : pd.Close(True)
+End Sub
+
+' ---------- assembly ----------
+
+Sub Assemble(asmDoc As AssemblyDocument, xls As String, fBase As String, fDrive As String, fIdler As String, fFingR As String, fFingL As String)
+    Dim ad As AssemblyComponentDefinition = asmDoc.ComponentDefinition
+    Dim tg As TransientGeometry = ThisApplication.TransientGeometry
+    Dim haveTable As Boolean = False
+    For Each t As ParameterTable In ad.Parameters.ParameterTables
+        If t.FileName.ToLower() = xls.ToLower() Then haveTable = True
+    Next
+    Stp("link workbook to the assembly")
+    If Not haveTable Then ad.Parameters.ParameterTables.AddExcelTable(xls, "A2", True)
+
+    Dim b As Double = ad.Parameters.Item("Drive_Pivot_Offset").Value
+    Dim h As Double = ad.Parameters.Item("Pivot_Spacing").Value
+    Dim lk As Double = ad.Parameters.Item("Link_Length").Value
+    Dim th As Double = ad.Parameters.Item("Link_Angle_Now").Value
+    Dim zD As Double = ad.Parameters.Item("Z_Drive").Value
+    Dim zI As Double = ad.Parameters.Item("Z_Idler").Value
+    Dim zF As Double = ad.Parameters.Item("Z_Finger").Value
+
+    Stp("place parts")
+    Dim baseOcc As ComponentOccurrence = ad.Occurrences.Add(fBase, Mx(0, 0, 0, 0))
+    baseOcc.Grounded = True
+
+    For Each sd As Integer In New Integer() {1, -1}
+        Dim phi As Double = If(sd = 1, th - Math.PI / 2, -Math.PI / 2 - th)
+        Dim tag As String = If(sd = 1, "R", "L")
+        Dim dOcc As ComponentOccurrence = ad.Occurrences.Add(fDrive, Mx(phi, sd * b, 0, zD))
+        Dim iOcc As ComponentOccurrence = ad.Occurrences.Add(fIdler, Mx(phi, sd * b, h, zI))
+        Dim fOcc As ComponentOccurrence = ad.Occurrences.Add(If(sd = 1, fFingR, fFingL), Mx(0, sd * (b + lk * Math.Sin(th)), -lk * Math.Cos(th), zF))
+
+        Dim c As AssemblyConstraint
+        Stp("constraints " & tag & ": pivots")
+        c = ad.Constraints.AddMateConstraint(Ax(baseOcc, "PIV_D" & tag), Ax(dOcc, "PIV_A"), 0) : c.Name = "CLAW_" & tag & "_DRIVE_PIVOT"
+        c = ad.Constraints.AddMateConstraint(Ax(baseOcc, "PIV_I" & tag), Ax(iOcc, "PIV_A"), 0) : c.Name = "CLAW_" & tag & "_IDLER_PIVOT"
+        c = ad.Constraints.AddMateConstraint(Ax(dOcc, "PIV_B"), Ax(fOcc, "PIN_LOW"), 0) : c.Name = "CLAW_" & tag & "_FINGER_LOW"
+        c = ad.Constraints.AddMateConstraint(Ax(iOcc, "PIV_B"), Ax(fOcc, "PIN_UP"), 0) : c.Name = "CLAW_" & tag & "_FINGER_UP"
+        Stp("constraints " & tag & ": layers")
+        c = ad.Constraints.AddFlushConstraint(Pl(baseOcc, 3), Pl(dOcc, 3), "Z_Drive") : c.Name = "CLAW_" & tag & "_DRIVE_LAYER"
+        c = ad.Constraints.AddFlushConstraint(Pl(baseOcc, 3), Pl(iOcc, 3), "Z_Idler") : c.Name = "CLAW_" & tag & "_IDLER_LAYER"
+        c = ad.Constraints.AddFlushConstraint(Pl(baseOcc, 3), Pl(fOcc, 3), "Z_Finger") : c.Name = "CLAW_" & tag & "_FINGER_LAYER"
+        Stp("constraints " & tag & ": angle")
+        Dim ac As AngleConstraint = ad.Constraints.AddAngleConstraint(Pl(baseOcc, 1), Pl(dOcc, 2), 0, _
+            AngleConstraintSolutionTypeEnum.kReferenceVectorSolution, BaseZ(baseOcc))
+        ac.Name = "CLAW_" & tag & "_ANGLE"
+        ac.Angle.Expression = If(sd = 1, "Link_Angle_Now", "-1 * Link_Angle_Now")
+    Next
+    asmDoc.Update()
+End Sub
+
+' ---------- helpers ----------
+
+Sub Stp(nm As String)
+    SharedVariable("CLAW_STEP") = nm
+End Sub
+
+Function NewPart(xls As String) As PartDocument
+    Stp("new part from template")
+    Dim tmpl As String = ThisApplication.FileManager.GetTemplateFile(DocumentTypeEnum.kPartDocumentObject, SystemOfMeasureEnum.kMetricSystemOfMeasure)
+    Dim pd As PartDocument = ThisApplication.Documents.Add(DocumentTypeEnum.kPartDocumentObject, tmpl, False)
+    Stp("link CLAW_PARAMETERS.xlsx")
+    pd.ComponentDefinition.Parameters.ParameterTables.AddExcelTable(xls, "A2", True)
+    Return pd
+End Function
+
+' Value of a linked parameter in mm (Inventor stores cm)
+Function PV(cd As PartComponentDefinition, nm As String) As Double
+    Return cd.Parameters.Item(nm).Value * 10
+End Function
+
+Function SkSetup(cd As PartComponentDefinition, nm As String, ByRef o As SketchPoint, ByRef xAx As SketchLine, ByRef yAx As SketchLine) As PlanarSketch
+    Stp("sketch " & nm & ": create on XY plane")
+    Dim sk As PlanarSketch = cd.Sketches.Add(cd.WorkPlanes.Item(3))
+    sk.Name = "SK_" & nm   ' sketch names must differ from the feature names
+    Stp("sketch " & nm & ": project origin and axes")
+    o = sk.AddByProjectingEntity(cd.WorkPoints.Item(1))
+    xAx = sk.AddByProjectingEntity(cd.WorkAxes.Item(1))
+    yAx = sk.AddByProjectingEntity(cd.WorkAxes.Item(2))
+    ' Keep the projected axes out of the extrude profiles
+    xAx.Construction = True
+    yAx.Construction = True
+    Return sk
+End Function
+
+' A sketch point at (xMm, yMm), held by dimensions from the origin. An empty
+' expression means "on that axis" (coincident with the projected axis).
+Function Pt(sk As PlanarSketch, o As SketchPoint, xAx As SketchLine, yAx As SketchLine, xMm As Double, yMm As Double, xExpr As String, yExpr As String) As SketchPoint
+    If xExpr = "" AndAlso yExpr = "" Then Return o
+    Stp("sketch " & sk.Name & ": point (" & xExpr & ", " & yExpr & ")")
+    Dim tg As TransientGeometry = ThisApplication.TransientGeometry
+    Dim p As SketchPoint = sk.SketchPoints.Add(tg.CreatePoint2d(xMm / 10, yMm / 10), False)
+    If xExpr = "" Then
+        sk.GeometricConstraints.AddCoincident(p, yAx)
+    Else
+        Dim dx As DimensionConstraint = sk.DimensionConstraints.AddTwoPointDistance(o, p, DimensionOrientationEnum.kHorizontalDim, tg.CreatePoint2d(xMm / 20, yMm / 10 + 0.4))
+        dx.Parameter.Expression = xExpr
+    End If
+    If yExpr = "" Then
+        sk.GeometricConstraints.AddCoincident(p, xAx)
+    Else
+        Dim dy As DimensionConstraint = sk.DimensionConstraints.AddTwoPointDistance(o, p, DimensionOrientationEnum.kVerticalDim, tg.CreatePoint2d(xMm / 10 + 0.4, yMm / 20))
+        dy.Parameter.Expression = yExpr
+    End If
+    Return p
+End Function
+
+Sub Circ(sk As PlanarSketch, ctr As SketchPoint, diaMm As Double, diaExpr As String)
+    Dim tg As TransientGeometry = ThisApplication.TransientGeometry
+    Stp("sketch " & sk.Name & ": circle " & diaExpr)
+    Dim ci As SketchCircle = sk.SketchCircles.AddByCenterRadius(ctr, diaMm / 20)
+    Dim dd As DimensionConstraint = sk.DimensionConstraints.AddDiameter(ci, tg.CreatePoint2d(ctr.Geometry.X + diaMm / 20, ctr.Geometry.Y + diaMm / 20))
+    dd.Parameter.Expression = diaExpr
+End Sub
+
+Sub Quad(sk As PlanarSketch, p1 As SketchPoint, p2 As SketchPoint, p3 As SketchPoint, p4 As SketchPoint)
+    Stp("sketch " & sk.Name & ": rectangle lines")
+    sk.SketchLines.AddByTwoPoints(p1, p2)
+    sk.SketchLines.AddByTwoPoints(p2, p3)
+    sk.SketchLines.AddByTwoPoints(p3, p4)
+    sk.SketchLines.AddByTwoPoints(p4, p1)
+End Sub
+
+Function Extr(cd As PartComponentDefinition, sk As PlanarSketch, op As PartFeatureOperationEnum, distExpr As String, dirn As PartFeatureExtentDirectionEnum) As ExtrudeFeature
+    Stp("extrude " & sk.Name & ": profile")
+    Dim prof As Profile = sk.Profiles.AddForSolid()
+    Dim ef As ExtrudeFeature = Nothing
+    ' First try with the parameter name as the distance
+    Try
+        Stp("extrude " & sk.Name & ": feature (" & distExpr & ")")
+        Dim ed As ExtrudeDefinition = cd.Features.ExtrudeFeatures.CreateExtrudeDefinition(prof, op)
+        ed.SetDistanceExtent(distExpr, dirn)
+        ef = cd.Features.ExtrudeFeatures.Add(ed)
+    Catch
+    End Try
+    ' Fall back to the numeric value, then attach the parameter name afterwards
+    If ef Is Nothing Then
+        Stp("extrude " & sk.Name & ": feature (numeric " & distExpr & ")")
+        Dim ed2 As ExtrudeDefinition = cd.Features.ExtrudeFeatures.CreateExtrudeDefinition(prof, op)
+        ed2.SetDistanceExtent(cd.Parameters.Item(distExpr).Value, dirn)
+        ef = cd.Features.ExtrudeFeatures.Add(ed2)
+        Try
+            Dim de As DistanceExtent = ef.Definition.Extent
+            de.Distance.Expression = distExpr
+        Catch
+        End Try
+    End If
+    Return ef
+End Function
+
+Function CutThrough(cd As PartComponentDefinition, sk As PlanarSketch) As ExtrudeFeature
+    Stp("cut " & sk.Name & ": profile")
+    Dim prof As Profile = sk.Profiles.AddForSolid()
+    Stp("cut " & sk.Name & ": feature")
+    Dim ed As ExtrudeDefinition = cd.Features.ExtrudeFeatures.CreateExtrudeDefinition(prof, PartFeatureOperationEnum.kCutOperation)
+    ed.SetThroughAllExtent(PartFeatureExtentDirectionEnum.kSymmetricExtentDirection)
+    Return cd.Features.ExtrudeFeatures.Add(ed)
+End Function
+
+' Named work axis normal to the XY plane through a pivot point.
+' Tries the associative methods first; falls back to a fixed axis at the point.
+Sub PivotAxis(cd As PartComponentDefinition, pnt As Object, nm As String)
+    Stp("work axis " & nm)
+    Dim wa As WorkAxis = Nothing
+    Try
+        wa = cd.WorkAxes.AddByNormalToSurface(cd.WorkPlanes.Item(3), pnt)
+    Catch
+    End Try
+    If wa Is Nothing Then
+        Try
+            Dim wpt As WorkPoint = cd.WorkPoints.AddByPoint(pnt)
+            wpt.Name = nm & "_PT" : wpt.Visible = False
+            wa = cd.WorkAxes.AddByLineAndPoint(cd.WorkAxes.Item(3), wpt)
+        Catch
+        End Try
+    End If
+    If wa Is Nothing Then
+        Dim tg As TransientGeometry = ThisApplication.TransientGeometry
+        Dim p3 As Point
+        If TypeOf pnt Is SketchPoint Then
+            Dim sp As SketchPoint = pnt
+            p3 = CType(sp.Parent, PlanarSketch).SketchToModelSpace(sp.Geometry)
+        Else
+            p3 = tg.CreatePoint(0, 0, 0)
+        End If
+        wa = cd.WorkAxes.AddFixed(p3, tg.CreateUnitVector(0, 0, 1))
+    End If
+    wa.Name = nm
+    wa.Visible = False
+End Sub
+
+' Rotation phi (rad) about Z, then translation (cm)
+Function Mx(phi As Double, x As Double, y As Double, z As Double) As Matrix
+    Dim tg As TransientGeometry = ThisApplication.TransientGeometry
+    Dim m As Matrix = tg.CreateMatrix()
+    m.SetToRotation(phi, tg.CreateVector(0, 0, 1), tg.CreatePoint(0, 0, 0))
+    m.Cell(1, 4) = x : m.Cell(2, 4) = y : m.Cell(3, 4) = z
+    Return m
+End Function
+
+Function Ax(occ As ComponentOccurrence, nm As String) As Object
+    Dim pcd As PartComponentDefinition = occ.Definition
+    Dim prx As Object = Nothing
+    occ.CreateGeometryProxy(pcd.WorkAxes.Item(nm), prx)
+    Return prx
+End Function
+
+Function Pl(occ As ComponentOccurrence, idx As Integer) As Object
+    Dim pcd As PartComponentDefinition = occ.Definition
+    Dim prx As Object = Nothing
+    occ.CreateGeometryProxy(pcd.WorkPlanes.Item(idx), prx)
+    Return prx
+End Function
+
+Function BaseZ(occ As ComponentOccurrence) As Object
+    Dim pcd As PartComponentDefinition = occ.Definition
+    Dim prx As Object = Nothing
+    occ.CreateGeometryProxy(pcd.WorkAxes.Item(3), prx)
+    Return prx
+End Function

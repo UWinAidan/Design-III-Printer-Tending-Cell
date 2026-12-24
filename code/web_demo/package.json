@@ -1,0 +1,11 @@
+{
+  "name": "design-iii-printer-cell-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/printer-clearance.mjs"
+  },
+  "devDependencies": {
+    "three": "0.170.0"
+  }
+}

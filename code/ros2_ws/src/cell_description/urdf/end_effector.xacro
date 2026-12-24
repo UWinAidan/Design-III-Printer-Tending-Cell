@@ -1,0 +1,55 @@
+<?xml version="1.0"?>
+<!-- Multi-TCP end effector: one rigid body on the UR flange with one fixed frame per TCP.
+     TCP and collision estimates come from config/end_effector_tcps.yaml. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="multi_tcp_end_effector" params="parent tcp_file">
+    <xacro:property name="ee" value="${xacro.load_yaml(tcp_file)}"/>
+    <xacro:property name="tool" value="${ee['tool']}"/>
+
+    <joint name="ee_mount_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="ee_body"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </joint>
+
+    <link name="ee_body">
+      <visual name="awb_10052_body">
+        <geometry><mesh filename="package://cell_description/meshes/awb_10052_body.stl"/></geometry>
+        <material name="ee_body_grey"><color rgba="0.17 0.18 0.20 1"/></material>
+      </visual>
+      <visual name="awb_10052_hardware">
+        <geometry><mesh filename="package://cell_description/meshes/awb_10052_hardware.stl"/></geometry>
+        <material name="ee_metal"><color rgba="0.52 0.54 0.56 1"/></material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 ${tool['body_size'][2]/2}"/>
+        <geometry><box size="${tool['body_size'][0]} ${tool['body_size'][1]} ${tool['body_size'][2]}"/></geometry>
+      </collision>
+      <inertial>
+        <origin xyz="${tool['cog_xyz'][0]} ${tool['cog_xyz'][1]} ${tool['cog_xyz'][2]}"/>
+        <mass value="${tool['mass_kg']}"/>
+        <inertia ixx="0.002" ixy="0" ixz="0" iyy="0.002" iyz="0" izz="0.002"/>
+      </inertial>
+    </link>
+
+    <!-- one fixed frame per TCP; a small placeholder tool sits just behind each TCP along its -Z -->
+    <xacro:macro name="tcp_frame" params="name spec">
+      <joint name="${name}_joint" type="fixed">
+        <parent link="ee_body"/>
+        <child link="${name}"/>
+        <origin xyz="${spec['xyz'][0]} ${spec['xyz'][1]} ${spec['xyz'][2]}"
+                rpy="${spec['rpy'][0]} ${spec['rpy'][1]} ${spec['rpy'][2]}"/>
+      </joint>
+      <link name="${name}">
+        <collision>
+          <origin xyz="0 0 ${-spec['tool_size'][2]/2}"/>
+          <geometry><box size="${spec['tool_size'][0]} ${spec['tool_size'][1]} ${spec['tool_size'][2]}"/></geometry>
+        </collision>
+      </link>
+    </xacro:macro>
+
+    <xacro:tcp_frame name="tcp_plate" spec="${ee['tcps']['tcp_plate']}"/>
+    <xacro:tcp_frame name="tcp_parts" spec="${ee['tcps']['tcp_parts']}"/>
+    <xacro:tcp_frame name="tcp_clean" spec="${ee['tcps']['tcp_clean']}"/>
+  </xacro:macro>
+</robot>

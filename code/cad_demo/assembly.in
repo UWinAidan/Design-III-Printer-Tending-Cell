@@ -1,0 +1,141 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AWB-10052 | End-effector assembly</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf2f6;color:#142d40;font:15px system-ui;display:grid;grid-template-columns:minmax(0,1fr) 320px;height:100dvh}
+main{min-height:0;position:relative;background:radial-gradient(white,#e5edf3)}
+canvas{width:100%;height:100%;position:absolute;touch-action:none;cursor:grab}
+header,footer{position:absolute;left:4%;pointer-events:none}header{top:4%}footer{bottom:3%;font-size:13px}
+small{font:700 12px monospace;letter-spacing:1.5px;color:#007d74}h1{font-size:clamp(19px,2.3vw,36px);margin:5px 0}
+aside{background:#102536;color:white;padding:22px;overflow:auto}aside small{color:#65e5c8}
+p{line-height:1.5;color:#cedbe5}button{font:600 14px system-ui;cursor:pointer;color:inherit;background:#203d52;border:1px solid #395469;border-radius:7px;padding:10px;flex:1}
+nav{margin:16px 0}nav button{width:100%;text-align:left;margin:2px 0;background:none;border-color:transparent}
+button:hover,button.active{border-color:#61dfc1;color:#62edcd;background:#163d47}
+div{display:flex;gap:7px;margin-top:9px}input{width:100%;accent-color:#60e5c6}
+#play{background:#62e4c5;color:#102536}#note{font-size:12px;color:#acc1ce}#help{max-width:270px}
+@media(max-width:760px){body{grid-template-columns:1fr;grid-template-rows:52dvh 48dvh}aside{padding:14px}nav{display:none}footer{font-size:11px}}
+</style>
+<main><canvas></canvas><header><small id="tag">DESIGN III / AWB-10052</small><h1 id="heading">Loading assembly…</h1></header>
+<footer>Drag to rotate &nbsp; · &nbsp; Scroll to zoom &nbsp; · &nbsp; Arrow keys to step</footer></main>
+<aside><small>UR7e &nbsp; / &nbsp; ASSEMBLY GUIDE</small>
+<p id="help"></p>
+<div><button id="prev">Back</button><button id="play">Play</button><button id="next">Next</button></div>
+<input type="range" min="0" max="8" step=".001" value="0" aria-label="Assembly progress">
+<nav></nav>
+<div><button id="fit">Fit view</button><button id="explode">Explode</button></div>
+<div><button id="save">Save figure · PNG</button></div>
+<p id="note">Illustrative CAD sequence. Subassemblies move as groups. Fit, fasteners and physical installation order require verification.</p>
+</aside>
+<script>
+/*RENDERER*/
+const u={},attrs=[],{sin,cos}=Math
+const steps=[
+ ['Base and wedge','The central base carries the three tool modules. The long wedge extends under the edge of the build plate.'],
+ ['Bed clamp','The side brackets and servo support the moving clamp above the wedge.'],
+ ['Scraper module','The scraper and its mount sit on the second face of the base.'],
+ ['Claw housing','The two housing sections locate the claw drives and support the linkage pivots.'],
+ ['Gear train and links','The paired drive gears and outer links guide the two fingers. The upper and lower gears share pivot axes.'],
+ ['Claw fingers','The two fingers connect to the drive links and idlers through the moving pins. The tool assembly is now complete.'],
+ ['Wrist alignment','The tool and UR7e wrist share a centre axis. The four orange screws show how the mounting pattern lines up across the gap.'],
+ ['Flange connection','The tool seats against the wrist face. The four screws move into the matching mounting holes in the CAD model.'],
+ ['Mounted end effector','The completed tool sits on the final wrist link of the UR7e. This stationary arm pose is for presentation.']
+]
+const palette={base:[.18,.32,.46],brackets:[.27,.49,.62],housing:[.21,.43,.58],blade:[.13,.68,.64],clamp:[1,.55,.12],bolts:[1,.43,.04]}
+const stage=n=>n.startsWith('arm')||n==='bolts'?6:n==='base'?0:/^(motor|clamp|brackets)/.test(n)?1:/^(blade|scraper)/.test(n)?2:/^(housing|metal)/.test(n)?3:/^(gear|idler|drive)/.test(n)?4:5
+function tint(n){
+ if(n.startsWith('guide'))return [1,.52,.06]
+ return palette[n]||(n.startsWith('arm')?(['arm1','arm4','arm6'].includes(n)?[.32,.65,.86]:[.73,.79,.84]):n.startsWith('jaw')?[.02,.78,.67]:/^(gear|idler)/.test(n)?[1,.59,.17]:[.64,.72,.8])
+}
+const dirs=[[0,0,0],[77,-65,-98],[-45,88,18],[-70,0,80],[-195,-25,90],[-78,-118,20]]
+let pos=0,goal=0,playing=false,ready=false,zoom=1,turn=0,tilt=0,spread=0,exploded=false
+const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
+function pose(n){
+ const k=stage(n)
+ if(n.startsWith('arm'))return pos<=5?null:[0,0,-340*(1-ease(pos-5))]
+ const gap=117*(ease(pos-5)-ease((pos-6)*1.6))
+ if(n.startsWith('guide')){
+   const z=10*Number(n.slice(5))
+   return pos>=5.99&&z+5<gap?[0,0,z]:null
+ }
+ if(n==='bolts')return pos<=5?null:[0,0,gap+62*(1-ease((pos-6.55)/.45))]
+ if(k&&pos<=k-1&&spread===0)return null
+ const amount=spread+(1-spread)*(1-ease(pos-k+1))
+ const offset=dirs[k].map(x=>x*amount)
+ offset[2]+=gap
+ return offset
+}
+function camera(){
+ const t=ease(pos-5),s=ease(pos-7),mix=(a,b,c)=>a+(b-a)*t+(c-b)*s
+ return {center:[mix(45,15,-85)-65*spread,mix(-25,0,-347),mix(20,40,-85)],size:(mix(445,420,1130)+170*spread)/zoom,
+ az:mix(-1.35,-1.30,-1.57)+turn,el:mix(1.04,.43,1.92)+tilt}
+}
+function draw(){
+ if(!ready)return
+ const {center,size,az,el}=camera()
+ const w=canvas.width,h=canvas.height,k=2*Math.min(w,h)/size
+ gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+ gl.uniform3fv(u.center,center);gl.uniform2f(u.scale,k/w,k/h)
+ gl.uniform3f(u.right,-sin(az),cos(az),0)
+ gl.uniform3f(u.up,-cos(az)*sin(el),-sin(az)*sin(el),cos(el))
+ gl.uniform3f(u.eye,cos(az)*cos(el),sin(az)*cos(el),sin(el))
+ gl.uniform3f(u.pivot,0,0,0);gl.uniform1f(u.angle,0);gl.uniform1f(u.axisY,0)
+ for(const {name,buf,count} of meshes){
+   const off=pose(name);if(!off)continue
+   gl.uniform3fv(u.offset,off);gl.uniform3fv(u.tint,tint(name))
+   gl.bindBuffer(gl.ARRAY_BUFFER,buf)
+   attrs.forEach((loc,i)=>gl.vertexAttribPointer(loc,3,gl.FLOAT,false,24,i*12))
+   gl.drawArrays(gl.TRIANGLES,0,count)
+ }
+ const i=Math.ceil(pos)
+ $('#heading').textContent=exploded?'Exploded assembly':steps[i][0]
+ $('#tag').textContent='AWB-10052   /   '+String(i+1).padStart(2,'0')+'   OF   09'
+ $('#help').textContent=exploded?'The modules separate along illustrative paths to show their relationship to the base.':steps[i][1]
+ buttons.forEach((b,j)=>b.classList.toggle('active',i===j))
+ $('input').value=pos;$('#play').textContent=playing?'Pause':'Play'
+ $('#explode').textContent=exploded?'Assemble':'Explode'
+}
+function fit(){turn=tilt=0;zoom=1;draw()}
+function go(i){playing=exploded=false;goal=Math.min(8,Math.max(0,i));fit()}
+const buttons=steps.map(([label],i)=>{const b=document.createElement('button');b.textContent='0'+(i+1)+'    '+label;b.onclick=()=>go(i);$('nav').append(b);return b})
+$('#prev').onclick=()=>go(Math.ceil(pos)-1)
+$('#next').onclick=()=>go(Math.floor(pos)+1)
+$('#fit').onclick=canvas.ondblclick=fit
+$('#explode').onclick=()=>{playing=false;exploded=!exploded;pos=goal=5;fit()}
+let hold=0,last=0
+$('#play').onclick=()=>{
+ if(playing){playing=false;goal=pos}
+ else{if(pos>=8)pos=0;exploded=false;playing=true;goal=Math.floor(pos)+1;hold=0;fit()}
+ draw()
+}
+$('input').oninput=e=>{playing=exploded=false;pos=goal=Number(e.target.value);spread=0;draw()}
+document.onkeydown=e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight')$('#next').click();if(e.key==='ArrowLeft')$('#prev').click()}
+canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
+canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId)){turn-=e.movementX*.007;tilt+=e.movementY*.007;draw()}}
+canvas.onwheel=e=>{e.preventDefault();zoom=Math.min(6,Math.max(.4,zoom*Math.exp(-e.deltaY*.001)));draw()}
+function resize(){const d=Math.min(devicePixelRatio,2);canvas.width=canvas.clientWidth*d;canvas.height=canvas.clientHeight*d;draw()}
+new ResizeObserver(resize).observe(canvas)
+$('#save').onclick=()=>{
+ if(!ready)return
+ canvas.width=2400;canvas.height=1800;gl.clearColor(1,1,1,1);draw()
+ const a=document.createElement('a');a.download='AWB-10052_'+(exploded?'exploded':Math.ceil(pos)+1)+'.png';a.href=canvas.toDataURL();a.click()
+ gl.clearColor(0,0,0,0);resize()
+}
+function tick(t){
+ const dt=Math.min(60,t-last);last=t
+ if(ready){
+   const target=exploded?1:0
+   if(pos!==goal||spread!==target){
+     const advance=(v,g,d)=>Math.abs(v-g)<=d?g:v+Math.sign(g-v)*d
+     pos=advance(pos,goal,dt/(playing?1800:550))
+     spread=advance(spread,target,dt/650);hold=0;draw()
+   }else if(playing&&(hold+=dt)>1600){
+     if(goal>=8)playing=false
+     else goal++
+     hold=0;draw()
+   }
+ }
+ requestAnimationFrame(tick)
+}
+requestAnimationFrame(tick)
+init().catch(e=>{$('#heading').textContent=e.message})
+</script></html>
+

@@ -1,0 +1,50 @@
+<?xml version="1.0"?>
+<!-- The whole cell as one macro, so the viewer (cell.urdf.xacro) and the controlled description
+     (cell_bringup/urdf/cell_controlled.urdf.xacro, adds ros2_control) build the same model. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:include filename="$(find cell_description)/urdf/cell_objects.xacro"/>
+  <xacro:include filename="$(find cell_description)/urdf/end_effector.xacro"/>
+  <xacro:include filename="$(find ur_description)/urdf/ur_macro.xacro"/>
+
+  <xacro:macro name="printer_tending_cell" params="
+      parent layout_file tcp_file ur_type
+      joint_limits_parameters_file kinematics_parameters_file physical_parameters_file visual_parameters_file
+      include_arm:=true door_movable:=true door_angle:=0.0">
+
+    <xacro:cell_objects parent="${parent}" layout_file="${layout_file}" door_movable="${door_movable}" door_angle="${door_angle}"/>
+
+    <xacro:property name="layout" value="${xacro.load_yaml(layout_file)}"/>
+    <link name="robot_mount"/>
+    <joint name="robot_mount_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="robot_mount"/>
+      <origin xyz="${layout['ur_base']['xyz'][0]} ${layout['ur_base']['xyz'][1]} ${layout['ur_base']['xyz'][2]}"
+              rpy="${layout['ur_base']['rpy'][0]} ${layout['ur_base']['rpy'][1]} ${layout['ur_base']['rpy'][2]}"/>
+    </joint>
+
+    <xacro:if value="${include_arm}">
+      <xacro:ur_robot
+        name="${ur_type}"
+        tf_prefix=""
+        parent="robot_mount"
+        joint_limits_parameters_file="${joint_limits_parameters_file}"
+        kinematics_parameters_file="${kinematics_parameters_file}"
+        physical_parameters_file="${physical_parameters_file}"
+        visual_parameters_file="${visual_parameters_file}">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+      </xacro:ur_robot>
+      <xacro:multi_tcp_end_effector parent="tool0" tcp_file="${tcp_file}"/>
+    </xacro:if>
+
+    <!-- Without the arm (cell layout check only), hang the end effector off the mount so it still renders -->
+    <xacro:unless value="${include_arm}">
+      <link name="tool0"/>
+      <joint name="tool0_stub_joint" type="fixed">
+        <parent link="robot_mount"/>
+        <child link="tool0"/>
+        <origin xyz="0 0 0.6" rpy="0 0 0"/>
+      </joint>
+      <xacro:multi_tcp_end_effector parent="tool0" tcp_file="${tcp_file}"/>
+    </xacro:unless>
+  </xacro:macro>
+</robot>

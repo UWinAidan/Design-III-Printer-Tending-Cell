@@ -1,0 +1,53 @@
+<?xml version="1.0"?>
+<!-- Static cell geometry (placeholder boxes). Positions come from config/cell_layout.yaml. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:include filename="$(find cell_description)/urdf/printer.xacro"/>
+
+  <xacro:macro name="fixed_box" params="name parent size xyz rgba:='0.75 0.78 0.82 1' rpy:='0 0 0'">
+    <joint name="${name}_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${name}"/>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+    </joint>
+    <link name="${name}">
+      <visual>
+        <geometry><box size="${size}"/></geometry>
+        <material name="${name}_mat"><color rgba="${rgba}"/></material>
+      </visual>
+      <collision><geometry><box size="${size}"/></geometry></collision>
+    </link>
+  </xacro:macro>
+
+  <!-- object resting on the table: xyz is the footprint centre, so lift by half its height -->
+  <xacro:macro name="table_box" params="name parent spec rgba:='0.75 0.78 0.82 1'">
+    <xacro:fixed_box name="${name}" parent="${parent}" rgba="${rgba}"
+      size="${spec['size'][0]} ${spec['size'][1]} ${spec['size'][2]}"
+      xyz="${spec['xyz'][0]} ${spec['xyz'][1]} ${spec['xyz'][2] + spec['size'][2]/2}"/>
+  </xacro:macro>
+
+  <xacro:macro name="cell_objects" params="parent layout_file door_movable:=true door_angle:=0.0">
+    <xacro:property name="c" value="${xacro.load_yaml(layout_file)}"/>
+    <xacro:property name="t" value="${c['table']}"/>
+    <xacro:fixed_box name="table" parent="${parent}" rgba="0.92 0.92 0.90 1"
+      size="${t['size'][0]} ${t['size'][1]} ${t['size'][2]}" xyz="${t['xyz'][0]} ${t['xyz'][1]} ${t['xyz'][2]}"/>
+
+    <!-- Printer from CAD (see printer.xacro) -->
+    <xacro:x1c_printer parent="${parent}" spec="${c['printer']}" door_movable="${door_movable}" door_angle="${door_angle}"/>
+
+    <xacro:table_box name="plate_holder" parent="${parent}" spec="${c['plate_holder']}" rgba="0.0 0.32 0.54 1"/>
+    <xacro:table_box name="flex_station" parent="${parent}" spec="${c['flex_station']}" rgba="0.0 0.32 0.54 1"/>
+    <xacro:table_box name="bin_1" parent="${parent}" spec="${c['bins'][0]}" rgba="1.0 0.81 0.03 1"/>
+    <xacro:table_box name="bin_2" parent="${parent}" spec="${c['bins'][1]}" rgba="1.0 0.81 0.03 1"/>
+    <xacro:table_box name="bin_3" parent="${parent}" spec="${c['bins'][2]}" rgba="1.0 0.81 0.03 1"/>
+    <xacro:table_box name="bin_4" parent="${parent}" spec="${c['bins'][3]}" rgba="1.0 0.81 0.03 1"/>
+
+    <!-- camera frame (no body); +X of a ROS camera link is the viewing direction -->
+    <joint name="camera_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="camera_link"/>
+      <origin xyz="${c['camera']['xyz'][0]} ${c['camera']['xyz'][1]} ${c['camera']['xyz'][2]}"
+              rpy="${c['camera']['rpy'][0]} ${c['camera']['rpy'][1]} ${c['camera']['rpy'][2]}"/>
+    </joint>
+    <link name="camera_link"/>
+  </xacro:macro>
+</robot>

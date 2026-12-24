@@ -1,0 +1,30 @@
+# Multi-TCP end effector: one rigid tool on the UR flange (tool0), several TCPs.
+# SOURCE OF TRUTH for the TCP offsets. Update these from the CAD, then:
+#   - the URDF picks them up automatically (urdf/end_effector.xacro)
+#   - run scripts/tcp_table.py to get the values to enter on the UR teach pendant
+#
+# Frame convention: offsets are from tool0 (UR flange frame: +Z points out of the flange).
+# xyz in metres, rpy in radians (roll about X, then pitch about Y, then yaw about Z).
+# The tool's +Z axis at each TCP should point along the direction the tool works
+# (into the plate edge, into the part, down onto the plate surface).
+#
+# ALL VALUES BELOW ARE PLACEHOLDERS pending measurement of the assembled tool.
+
+tool:
+  mass_kg: 1.0               # whole end effector, for the UR payload setting
+  cog_xyz: [0.0, 0.0, 0.05]  # centre of gravity from tool0, metres
+  body_size: [0.10, 0.08, 0.06]   # placeholder collision box (x, y, z)
+
+tcps:
+  tcp_plate:                  # takes the build plate off / puts it back
+    xyz: [0.0, 0.0, 0.14]
+    rpy: [0.0, 0.0, 0.0]
+    tool_size: [0.12, 0.03, 0.02]   # placeholder finger/blade box at this TCP
+  tcp_parts:                  # removes parts from the plate
+    xyz: [0.07, 0.0, 0.10]
+    rpy: [0.0, 0.785398, 0.0]
+    tool_size: [0.03, 0.03, 0.05]
+  tcp_clean:                  # cleans the plate
+    xyz: [-0.07, 0.0, 0.10]
+    rpy: [0.0, -0.785398, 0.0]
+    tool_size: [0.06, 0.04, 0.02]

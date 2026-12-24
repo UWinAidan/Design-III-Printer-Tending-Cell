@@ -1,0 +1,154 @@
+' UR7E_JOINT_SETUP.iLogicVb  (Design III project)
+'
+' Turns the imported UR7e STEP into a posable arm: six rotational joints,
+' each driven by a user parameter named like the UR joints, in degrees:
+'   shoulder_pan, shoulder_lift, elbow, wrist_1, wrist_2, wrist_3
+'
+' HOW TO USE
+'   1. In Inventor: Open > cad/ROBOT/UR7e.step. In the import options choose
+'      "Convert Model" and "Assembly" so each robot link becomes its own .ipt.
+'      Save the assembly (for example ASSY_UR7E,<PARTNO>.iam).
+'   2. Do not move any component first. The rule reads the arm in the pose
+'      it arrives in from the STEP (arm straight up).
+'   3. Manage > iLogic Browser > External Rules > Add, pick this file, run it once.
+'   4. Change the six parameters (Manage > Parameters) to pose the arm.
+'      To drag a joint by hand instead, suppress its UR_Jn_angle constraint.
+'
+' WHAT IT DOES
+'   - Finds the 7 links by volume (works even if Inventor renames them).
+'   - Grounds the base and ungrounds the other links.
+'   - Adds a work point, work axis and work plane at each joint in both
+'     link parts (hidden), then mates axis-to-axis and makes a plane square to
+'     the axis flush, which leaves exactly one rotation per joint.
+'   - Adds an angle constraint per joint driven by its parameter.
+'
+' The joint axes come from the UR5e/UR7e DH parameters (same kinematics) and
+' were checked against the cylinder axes in the STEP geometry.
+' Pose from the STEP = (0, -90, 0, -90, 0, 0) deg; parameters start there.
+' If a joint turns the opposite way from the robot, change its sign in SGN below.
+
+Sub Main()
+    Dim doc As Document = ThisApplication.ActiveDocument
+    If doc.DocumentType <> DocumentTypeEnum.kAssemblyDocumentObject Then
+        MessageBox.Show("Open the UR7e assembly first.", "UR7e joints") : Exit Sub
+    End If
+    Dim asm As AssemblyDocument = doc
+    Dim def As AssemblyComponentDefinition = asm.ComponentDefinition
+    Dim tg As TransientGeometry = ThisApplication.TransientGeometry
+
+    For Each c As AssemblyConstraint In def.Constraints
+        If c.Name.StartsWith("UR_J") Then
+            MessageBox.Show("Joints are already set up in this assembly (found " & c.Name & ").", "UR7e joints") : Exit Sub
+        End If
+    Next
+
+    ' ---- identify links by volume (cm^3, from the STEP) ----
+    Dim linkNames() As String = {"base", "shoulder", "upper_arm", "forearm", "wrist_1", "wrist_2", "wrist_3"}
+    Dim vols() As Double = {749, 1607, 4870, 2776, 658, 542, 223}
+    Dim occ(6) As ComponentOccurrence
+    For Each o As ComponentOccurrence In def.Occurrences
+        Dim v As Double = o.MassProperties.Volume
+        Dim best As Integer = -1, bestErr As Double = 1.0E+99
+        For i As Integer = 0 To 6
+            Dim e As Double = Math.Abs(Math.Log(v / vols(i)))
+            If e < bestErr Then bestErr = e : best = i
+        Next
+        If best >= 0 AndAlso bestErr < 0.1 Then occ(best) = o
+    Next
+    Dim missing As String = ""
+    For i As Integer = 0 To 6
+        If occ(i) Is Nothing Then missing &= linkNames(i) & " "
+    Next
+    If missing <> "" Then
+        MessageBox.Show("Could not find these links by volume: " & missing, "UR7e joints") : Exit Sub
+    End If
+
+    ' ---- joint table (STEP coordinates, mm; axis = positive UR rotation) ----
+    Dim jName() As String = {"shoulder_pan", "shoulder_lift", "elbow", "wrist_1", "wrist_2", "wrist_3"}
+    Dim jHome() As Double = {0, -90, 0, -90, 0, 0}
+    Dim SGN() As Double = {1, 1, 1, 1, 1, 1}
+    Dim jPar() As Integer = {0, 1, 2, 3, 4, 5}
+    Dim jChi() As Integer = {1, 2, 3, 4, 5, 6}
+    Dim jP(,) As Double = {{0, 0, 0}, {0, 162.5, 0}, {0, 587.5, 0}, {0, 979.7, 0}, {0, 979.7, 133.3}, {0, 1079.4, 133.3}}
+    Dim jU(,) As Double = {{0, 1, 0}, {0, 0, 1}, {0, 0, 1}, {0, 0, 1}, {0, 1, 0}, {0, 0, 1}}
+
+    ' STEP frame -> assembly frame: the base part's frame is the STEP frame
+    Dim W As Matrix = occ(0).Transformation.Copy()
+
+    For Each o As ComponentOccurrence In occ
+        o.Grounded = False
+    Next
+    occ(0).Grounded = True
+
+    Dim uParams As UserParameters = def.Parameters.UserParameters
+
+    For j As Integer = 0 To 5
+        Dim tag As String = "UR_J" & (j + 1)
+        Dim pW As Point = tg.CreatePoint(jP(j, 0) / 10, jP(j, 1) / 10, jP(j, 2) / 10) ' mm -> cm
+        pW.TransformBy(W)
+        Dim uW As UnitVector = tg.CreateUnitVector(jU(j, 0), jU(j, 1), jU(j, 2))
+        uW.TransformBy(W)
+        Dim rW As UnitVector = tg.CreateUnitVector(1, 0, 0) ' perpendicular to every joint axis in this pose
+        rW.TransformBy(W)
+
+        Dim axPrx(1) As Object, ptPrx(1) As Object, plPrx(1) As Object
+        Dim sides() As ComponentOccurrence = {occ(jPar(j)), occ(jChi(j))}
+        For s As Integer = 0 To 1
+            Dim o As ComponentOccurrence = sides(s)
+            Dim m As Matrix = o.Transformation.Copy()
+            m.Invert()
+            Dim pL As Point = pW.Copy() : pL.TransformBy(m)
+            Dim uL As UnitVector = uW.Copy() : uL.TransformBy(m)
+            Dim rL As UnitVector = rW.Copy() : rL.TransformBy(m)
+            Dim pd As PartComponentDefinition = o.Definition
+
+            Dim wp As WorkPoint = pd.WorkPoints.AddFixed(pL)
+            Dim wa As WorkAxis = pd.WorkAxes.AddFixed(pL, uL)
+            Dim wpl As WorkPlane = pd.WorkPlanes.AddFixed(pL, rL, uL)
+            wp.Name = tag & "_pt" : wa.Name = tag & "_axis" : wpl.Name = tag & "_plane"
+            wp.Visible = False : wa.Visible = False : wpl.Visible = False
+
+            o.CreateGeometryProxy(wp, ptPrx(s))
+            o.CreateGeometryProxy(wa, axPrx(s))
+            o.CreateGeometryProxy(wpl, plPrx(s))
+        Next
+
+        Dim c1 As MateConstraint = def.Constraints.AddMateConstraint(axPrx(0), axPrx(1), 0)
+        c1.Name = tag & "_axis"
+        ' Flush planes square to the axis stop sliding along it. (A point mate here
+        ' would double up with the axis mate and make the solver unstable.)
+        Dim fcPrx(1) As Object
+        For s As Integer = 0 To 1
+            Dim o As ComponentOccurrence = sides(s)
+            Dim m As Matrix = o.Transformation.Copy()
+            m.Invert()
+            Dim pL As Point = pW.Copy() : pL.TransformBy(m)
+            Dim uL As UnitVector = uW.Copy() : uL.TransformBy(m)
+            Dim rL As UnitVector = rW.Copy() : rL.TransformBy(m)
+            Dim yL As UnitVector = uL.CrossProduct(rL)   ' r cross y = axis direction
+            Dim pd As PartComponentDefinition = o.Definition
+            Dim face As WorkPlane = pd.WorkPlanes.AddFixed(pL, rL, yL)
+            face.Name = tag & "_face" : face.Visible = False
+            o.CreateGeometryProxy(face, fcPrx(s))
+        Next
+        Dim c2 As FlushConstraint = def.Constraints.AddFlushConstraint(fcPrx(0), fcPrx(1), 0)
+        c2.Name = tag & "_flush"
+
+        Dim prm As UserParameter
+        Try
+            prm = uParams.Item(jName(j))
+        Catch
+            prm = uParams.AddByExpression(jName(j), jHome(j) & " deg", "deg")
+        End Try
+
+        Dim ac As AngleConstraint = def.Constraints.AddAngleConstraint(plPrx(0), plPrx(1), 0, _
+            AngleConstraintSolutionTypeEnum.kReferenceVectorSolution, axPrx(0))
+        ac.Name = tag & "_angle"
+        ac.Angle.Expression = SGN(j) & " * (" & jName(j) & " - (" & jHome(j) & " deg))"
+    Next
+
+    asm.Update()
+    MessageBox.Show("Done: 6 joints added. Pose the arm with the parameters " & _
+        "shoulder_pan, shoulder_lift, elbow, wrist_1, wrist_2, wrist_3 (deg)." & vbCrLf & _
+        "Save the assembly and let Inventor save the 7 link parts.", "UR7e joints")
+End Sub

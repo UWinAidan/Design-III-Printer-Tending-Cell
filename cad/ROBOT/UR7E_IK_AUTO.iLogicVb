@@ -1,0 +1,19 @@
+' UR7E_IK_AUTO  (Design III project)
+' Paste this as an INTERNAL rule in ASSY_UR7E (iLogic Browser > Rules > Add Rule).
+' An internal rule re-runs automatically when a parameter it names changes, so
+' this runs UR7E_IK.iLogicVb whenever the pose, TCP, IK_ON or a joint changes.
+' Assumes the assembly is saved in cad\ROBOT next to UR7E_IK.iLogicVb.
+Dim watch As Object
+watch = IK_ON : watch = TCP_SELECT
+watch = X : watch = Y : watch = Z
+watch = RX : watch = RY : watch = RZ
+watch = TCP_PLATE_X : watch = TCP_PLATE_Y : watch = TCP_PLATE_Z
+watch = TCP_PLATE_RX : watch = TCP_PLATE_RY : watch = TCP_PLATE_RZ
+watch = TCP_PARTS_X : watch = TCP_PARTS_Y : watch = TCP_PARTS_Z
+watch = TCP_PARTS_RX : watch = TCP_PARTS_RY : watch = TCP_PARTS_RZ
+watch = TCP_CLEAN_X : watch = TCP_CLEAN_Y : watch = TCP_CLEAN_Z
+watch = TCP_CLEAN_RX : watch = TCP_CLEAN_RY : watch = TCP_CLEAN_RZ
+watch = shoulder_pan : watch = shoulder_lift : watch = elbow
+watch = wrist_1 : watch = wrist_2 : watch = wrist_3
+
+iLogicVb.RunExternalRule(ThisDoc.Path & "\UR7E_IK.iLogicVb")

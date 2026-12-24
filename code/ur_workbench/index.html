@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Design III | UR simulation workbench</title>
+<style>
+:root{font-family:system-ui,Segoe UI,sans-serif;color:#e5edf7;background:#0b1420;color-scheme:dark}*{box-sizing:border-box}body{margin:0}header{padding:22px 28px;border-bottom:1px solid #29394b;display:flex;justify-content:space-between;gap:20px;align-items:center}h1{font-size:23px;margin:4px 0}h2{font-size:17px;margin:0 0 14px}.eyebrow{font-size:11px;letter-spacing:2px;color:#68d5c1}.muted,small{color:#a5b5c8;font-size:12px;line-height:1.6}main{display:grid;grid-template-columns:minmax(360px,1fr) 360px;gap:18px;padding:20px;max-width:1600px;margin:auto}.card{background:#121f2f;border:1px solid #29394b;border-radius:12px;padding:18px;margin-bottom:16px}canvas{width:100%;height:510px;display:block;touch-action:none;border-radius:8px;background:#0b1623}button,select,input{font:inherit;border:1px solid #3a516b;border-radius:6px;padding:8px;background:#1d3045;color:inherit}button{cursor:pointer}button:hover{background:#2c4964}button:disabled{opacity:.45;cursor:default}.primary{background:#167e70;border-color:#28a28f}a{color:#75dac7}label{font-size:12px;color:#c6d3e3}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}.joint{display:grid;grid-template-columns:96px 1fr 65px;gap:6px;align-items:center;margin:9px 0}.joint input[type=range]{padding:0;width:100%;accent-color:#69d8c1}.joint input[type=number]{width:65px;padding:5px}.xyz{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.xyz input{width:100%;margin-top:5px}.pill{padding:6px 10px;border-radius:20px;background:#20384a;font-size:12px;white-space:nowrap}#message{min-height:46px;font-size:13px;color:#79dcc4;line-height:1.6}#pose{font-family:ui-monospace,Consolas,monospace;font-size:13px;white-space:pre;overflow:auto}table{width:100%;border-collapse:collapse;font-size:12px}td,th{text-align:left;padding:8px 4px;border-bottom:1px solid #29394b}td button{padding:3px 7px}#waypoints{max-height:220px;overflow:auto}.notice{border-left:3px solid #d5a857;padding:10px 14px;background:#322b1e;color:#e8d5ae;font-size:12px;line-height:1.6}.legend{display:flex;gap:20px;font-size:12px;margin:12px 0;color:#a5b5c8}footer{padding:0 22px 24px;font-size:12px;color:#a5b5c8}@media(max-width:950px){main{grid-template-columns:1fr}header{flex-wrap:wrap}canvas{height:400px}}
+</style>
+</head>
+<body>
+<header><div><div class="eyebrow">DESIGN III / SIMULATION LAB</div><h1>UR robot workbench</h1><div class="muted">Explore joints, calculate positions, and teach a sequence before using the lab robot.</div></div><span class="pill">Offline · No hardware connection</span></header>
+<main><section>
+<div class="card"><div class="row" style="justify-content:space-between"><h2>Six-axis kinematic model</h2><select id="view" aria-label="Camera view"><option value="iso">Isometric view</option><option value="top">Top view</option><option value="front">Front view</option></select></div><canvas id="scene" aria-label="Interactive robot kinematic drawing"></canvas><div class="legend"><span>Blue: joints and links</span><span>Red / green / blue: tool X / Y / Z</span></div><small>Drag to rotate · Scroll to zoom · Coordinates in the nominal DH base frame, millimetres. Skeleton geometry only.</small></div>
+<div class="card"><h2>Teach and replay joint waypoints</h2><div class="row"><input id="name" aria-label="Waypoint name" placeholder="e.g. Printer approach" maxlength="60"><button id="save">Save current pose</button><button id="play" class="primary">Play waypoints</button><button id="stop">Pause</button></div><div id="waypoints"></div><div class="row"><button id="export">Export JSON</button><button id="import">Import JSON</button><input id="file" type="file" accept=".json,application/json" hidden><button id="clear">Clear waypoints</button></div><small>Replay interpolates joint angles. It does not generate straight tool paths or check collisions, self-collision, dynamics, or gripper contact. Export is simulation data, not a robot program.</small></div>
+<div class="notice">This is the first simulation stage: robot kinematics. For the existing animated two-plate process, <a href="../web_demo/src/printer-cell-3d.html">open the full-cycle concept demo</a>. That demo and this workbench are separate; they are not yet connected to the ROS controller.</div>
+</section><aside>
+<div class="card"><h2>1. Choose a provisional model</h2><select id="model" aria-label="Robot model"><option>UR5e</option><option>UR3e</option><option>UR10e</option></select><p class="muted">The lab model is unconfirmed. Nominal manufacturer DH dimensions; no serial-specific calibration or tool offset.</p><div id="joints"></div><div class="row"><button id="home">Example pose</button><button id="zero">All joints zero</button></div><small>±360° sliders are exploration bounds, not verified operating limits for your installation.</small></div>
+<div class="card"><h2>2. Forward kinematics</h2><div id="pose"></div><p class="muted">T₀₆ = A₁ A₂ A₃ A₄ A₅ A₆. Position is the flange origin, not a calibrated gripper TCP.</p></div>
+<div class="card"><h2>3. Position inverse kinematics</h2><div class="xyz"><label>X (mm)<input id="tx" type="number" step="1"></label><label>Y (mm)<input id="ty" type="number" step="1"></label><label>Z (mm)<input id="tz" type="number" step="1"></label></div><div class="row"><button id="solve" class="primary">Solve position</button><button id="copy">Use current position</button></div><div id="message" role="status" aria-live="polite">Move a joint to see the flange position change.</div><small>Numerical position-only IK, seeded from the current joints. Tool orientation is unconstrained. A failed solve leaves the robot unchanged and is not proof that no solution exists.</small></div>
+</aside></main>
+<footer>Dimensions: <a href="https://www.universal-robots.com/articles/ur/application-installation/dh-parameters-for-calculations-of-kinematics-and-dynamics" target="_blank" rel="noreferrer">Universal Robots DH parameter tables</a>. Next: confirm lab model, tool transform, cell dimensions, full-pose IK, and collision geometry.</footer>
+<script id="kinematics-core">
+'use strict';
+const URK = (() => {
+  const models = {
+    UR3e:{a:[0,-.24355,-.2132,0,0,0],d:[.15185,0,0,.13105,.08535,.0921]},
+    UR5e:{a:[0,-.425,-.3922,0,0,0],d:[.1625,0,0,.1333,.0997,.0996]},
+    UR10e:{a:[0,-.6127,-.57155,0,0,0],d:[.1807,0,0,.17415,.11985,.11655]}
+  };
+  const alpha=[Math.PI/2,0,0,Math.PI/2,-Math.PI/2,0];
+  const identity=()=>[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
+  const norm=v=>Math.hypot(...v);
+  function multiply(a,b){const out=Array(16).fill(0);for(let r=0;r<4;r++)for(let c=0;c<4;c++)for(let k=0;k<4;k++)out[4*r+c]+=a[4*r+k]*b[4*k+c];return out;}
+  function dh(q,a,d,al){const c=Math.cos(q),s=Math.sin(q),ca=Math.cos(al),sa=Math.sin(al);return[c,-s*ca,s*sa,a*c,s,c*ca,-c*sa,a*s,0,sa,ca,d,0,0,0,1];}
+  function forward(model,q){
+    if(!models[model]||!Array.isArray(q)||q.length!==6||!q.every(Number.isFinite))throw Error('Invalid model or joint vector');
+    let t=identity();const frames=[t];for(let i=0;i<6;i++){t=multiply(t,dh(q[i],models[model].a[i],models[model].d[i],alpha[i]));frames.push(t);}return{matrix:t,frames,position:[t[3],t[7],t[11]]};
+  }
+  // Solve a damped 3x3 linear system with pivoting.
+  function solve3(a,b){const m=a.map((row,i)=>[...row,b[i]]);for(let c=0;c<3;c++){let p=c;for(let r=c+1;r<3;r++)if(Math.abs(m[r][c])>Math.abs(m[p][c]))p=r;if(Math.abs(m[p][c])<1e-14)return null;[m[c],m[p]]=[m[p],m[c]];const div=m[c][c];for(let k=c;k<4;k++)m[c][k]/=div;for(let r=0;r<3;r++)if(r!==c){const f=m[r][c];for(let k=c;k<4;k++)m[r][k]-=f*m[c][k];}}return m.map(row=>row[3]);}
+  function inversePosition(model,target,seed){
+    forward(model,seed);
+    if(!Array.isArray(target)||target.length!==3||!target.every(Number.isFinite))throw Error('Target must contain three finite coordinates');
+    let q=[...seed],best=[...q],error=Infinity;const tolerance=.00005;
+    for(let iteration=0;iteration<400;iteration++){
+      const p=forward(model,q).position,e=target.map((x,i)=>x-p[i]),distance=norm(e);
+      if(distance<error){error=distance;best=[...q];}
+      if(distance<tolerance)return{success:true,q, error:distance,iterations:iteration};
+      const h=1e-5,j=[[],[],[]];for(let c=0;c<6;c++){const qc=[...q];qc[c]+=h;const pp=forward(model,qc).position;for(let r=0;r<3;r++)j[r][c]=(pp[r]-p[r])/h;}
+      const a=Array.from({length:3},(_,r)=>Array.from({length:3},(_,c)=>j[r].reduce((s,x,k)=>s+x*j[c][k],0)+(r===c?.0001:0)));
+      const v=solve3(a,e);if(!v)break;const step=Array.from({length:6},(_,c)=>j.reduce((s,row,r)=>s+row[c]*v[r],0));const scale=Math.min(1,.15/Math.max(norm(step),1e-12));let improved=false;
+      for(let line=0;line<10;line++){const f=scale/2**line,candidate=q.map((x,c)=>Math.max(-2*Math.PI,Math.min(2*Math.PI,x+f*step[c])));if(norm(target.map((x,i)=>x-forward(model,candidate).position[i]))<distance){q=candidate;improved=true;break;}}
+      if(!improved)break;
+    }
+    return{success:false,q:best,error,iterations:400};
+  }
+  function validateSequence(data){
+    if(!data||data.format!=='design3-ur-waypoints-v1'||!models[data.model]||!Array.isArray(data.waypoints)||data.waypoints.length>200)throw Error('Not a supported waypoint file (maximum 200 poses).');
+    return{model:data.model,waypoints:data.waypoints.map(w=>{if(!w||typeof w.name!=='string'||w.name.length>60||!Array.isArray(w.radians)||w.radians.length!==6||!w.radians.every(v=>Number.isFinite(v)&&Math.abs(v)<=2*Math.PI))throw Error('Invalid waypoint name or joint angles.');return{name:w.name,radians:[...w.radians]};})};
+  }
+  return{models,forward,inversePosition,multiply,dh,validateSequence};
+})();
+</script>
+<script>
+(() => {
+const $=id=>document.getElementById(id),deg=x=>x*180/Math.PI,rad=x=>x*Math.PI/180;
+let q=[0,-90,90,-90,-90,0].map(rad),model='UR5e',waypoints=[],playing=false,segment=0,start=0,from=[],yaw=-.7,pitch=.55,zoom=1,drag=null;
+const canvas=$('scene'),ctx=canvas.getContext('2d'),names=['Base','Shoulder','Elbow','Wrist 1','Wrist 2','Wrist 3'];
+function message(text,bad=false){$('message').textContent=text;$('message').style.color=bad?'#ffab93':'#79dcc4';}
+names.forEach((name,i)=>{const row=document.createElement('div');row.className='joint';row.innerHTML=`<label for="j${i}">${i+1}. ${name}</label><input id="j${i}" type="range" min="-360" max="360" step="0.1"><input id="n${i}" aria-label="${name} degrees" type="number" min="-360" max="360" step="0.1">`;$('joints').append(row);for(const id of ['j'+i,'n'+i])$(id).addEventListener('input',()=>{if($(id).value.trim()==='')return;const value=Number($(id).value);if(!Number.isFinite(value)||Math.abs(value)>360){message('Enter an angle between -360 and 360 degrees.',true);return;}pause();q[i]=rad(value);update();});});
+function update(){const fk=URK.forward(model,q);q.forEach((v,i)=>{$('j'+i).value=deg(v);$('n'+i).value=deg(v).toFixed(1);});$('pose').textContent=`Flange X  ${(fk.position[0]*1000).toFixed(2)} mm\nFlange Y  ${(fk.position[1]*1000).toFixed(2)} mm\nFlange Z  ${(fk.position[2]*1000).toFixed(2)} mm\n\nT₀₆ (translation in metres)\n`+Array.from({length:4},(_,r)=>fk.matrix.slice(r*4,r*4+4).map(v=>v.toFixed(4).padStart(8)).join(' ')).join('\n');draw();}
+function project(p){const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),x=cy*p[0]-sy*p[1],y=sy*p[0]+cy*p[1],z=p[2];return[canvas.clientWidth/2+x*scale(),canvas.clientHeight*.69+(y*sp-z*cp)*scale()];}
+function scale(){return Math.min(canvas.clientWidth,canvas.clientHeight)*.50*zoom;}
+function line(a,b,color,width=1){ctx.beginPath();ctx.moveTo(...project(a));ctx.lineTo(...project(b));ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.stroke();}
+function draw(){const dpr=devicePixelRatio||1,w=canvas.clientWidth,h=canvas.clientHeight;if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+for(let k=-10;k<=10;k++){line([k/10,-1,0],[k/10,1,0],'#203245');line([-1,k/10,0],[1,k/10,0],'#203245');}
+[[[.3,0,0],'#f28b8b','X'],[[0,.3,0],'#71d9a7','Y'],[[0,0,.3],'#7eaef8','Z']].forEach(([v,c,label])=>{line([0,0,0],v,c,2);ctx.fillStyle=c;ctx.fillText(label,...project(v));});
+const fk=URK.forward(model,q),points=fk.frames.map(t=>[t[3],t[7],t[11]]);for(let i=1;i<points.length;i++)line(points[i-1],points[i],'#6db2d2',i<4?14:9);points.forEach((p,i)=>{const xy=project(p);ctx.beginPath();ctx.arc(...xy,i===0?12:8,0,Math.PI*2);ctx.fillStyle='#d8e4eb';ctx.fill();ctx.fillStyle='#162f45';ctx.font='10px system-ui';ctx.fillText(String(i),xy[0]-3,xy[1]+3);});
+const t=fk.matrix,p=fk.position;['#f28b8b','#71d9a7','#7eaef8'].forEach((c,i)=>line(p,p.map((v,r)=>v+.12*t[r*4+i]),c,3));
+const target=['tx','ty','tz'].map(id=>Number($(id).value)/1000);if(['tx','ty','tz'].every(id=>$(id).value.trim()!=='')&&target.every(Number.isFinite)){const xy=project(target);ctx.strokeStyle='#f2cb73';ctx.lineWidth=2;ctx.beginPath();ctx.arc(...xy,7,0,Math.PI*2);ctx.stroke();}
+ctx.fillStyle='#90a9bf';ctx.font='12px system-ui';ctx.fillText(`${model} · 100 mm grid · nominal flange model`,16,24);
+}
+function copy(){const p=URK.forward(model,q).position;['tx','ty','tz'].forEach((id,i)=>$(id).value=(p[i]*1000).toFixed(2));draw();}
+function pause(){playing=false;$('play').disabled=false;}
+function renderWaypoints(){const host=$('waypoints');host.replaceChildren();if(!waypoints.length){const p=document.createElement('p');p.className='muted';p.textContent='No waypoints yet. Adjust the joints, name the pose, and save it.';host.append(p);return;}const table=document.createElement('table');waypoints.forEach((w,i)=>{const row=document.createElement('tr'),name=document.createElement('td'),actions=document.createElement('td');name.textContent=`${i+1}. ${w.name}`;const go=document.createElement('button');go.textContent='Go to';go.onclick=()=>{pause();q=[...w.radians];update();};const remove=document.createElement('button');remove.textContent='Remove';remove.onclick=()=>{pause();waypoints.splice(i,1);renderWaypoints();};actions.append(go,' ',remove);row.append(name,actions);table.append(row);});host.append(table);}
+$('model').onchange=()=>{pause();model=$('model').value;waypoints=[];renderWaypoints();update();copy();message('Model changed. Waypoints cleared because the arm dimensions changed.');};
+$('home').onclick=()=>{pause();q=[0,-90,90,-90,-90,0].map(rad);update();copy();message('Example pose loaded. No cell clearance has been checked.');};$('zero').onclick=()=>{pause();q=Array(6).fill(0);update();copy();message('Zero pose loaded for checking the DH calculation.');};
+$('copy').onclick=copy;['tx','ty','tz'].forEach(id=>$(id).oninput=draw);
+$('solve').onclick=()=>{pause();if(['tx','ty','tz'].some(id=>$(id).value.trim()===''))return message('Enter all three target coordinates.',true);try{const result=URK.inversePosition(model,['tx','ty','tz'].map(id=>Number($(id).value)/1000),q);if(result.success){q=result.q;update();message(`Position solved. Error ${(result.error*1000).toFixed(3)} mm; ${result.iterations} iterations. Orientation was not constrained.`);}else message(`No converged solution from this seed. Best error ${(result.error*1000).toFixed(2)} mm. Try a different starting pose.`,true);}catch(e){message(e.message,true);}};
+$('save').onclick=()=>{pause();if(waypoints.length>=200)return message('Maximum 200 waypoints.',true);waypoints.push({name:$('name').value.trim()||`Pose ${waypoints.length+1}`,radians:[...q]});$('name').value='';renderWaypoints();message('Waypoint saved in this session. Export JSON to keep your sequence.');};
+$('play').onclick=()=>{if(!waypoints.length)return message('Save at least one waypoint first.',true);segment=0;from=[...q];start=performance.now();playing=true;$('play').disabled=true;message('Replaying joint interpolation. No collision checking is active.');};$('stop').onclick=()=>{pause();message('Playback paused.');};
+function animate(time){if(playing){const u=Math.min(1,(time-start)/1800),e=u*u*(3-2*u),to=waypoints[segment].radians;q=from.map((v,i)=>v+(to[i]-v)*e);update();if(u===1){segment++;if(segment===waypoints.length){pause();message('Sequence complete. This is a kinematic replay only.');}else{from=[...q];start=time;}}}requestAnimationFrame(animate);}requestAnimationFrame(animate);
+$('clear').onclick=()=>{pause();waypoints=[];renderWaypoints();message('Waypoints cleared.');};
+$('export').onclick=()=>{const data={format:'design3-ur-waypoints-v1',model,units:'radians',purpose:'simulation-only',waypoints},url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='design3-ur-waypoints.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+$('import').onclick=()=>$('file').click();$('file').onchange=async()=>{pause();const f=$('file').files[0];if(!f)return;try{if(f.size>200000)throw Error('Waypoint file is too large.');const data=URK.validateSequence(JSON.parse(await f.text()));model=data.model;$('model').value=model;waypoints=data.waypoints;renderWaypoints();update();copy();message(`Imported ${waypoints.length} waypoints for ${model}.`);}catch(e){message(e.message,true);}$('file').value='';};
+$('view').onchange=()=>{const v=$('view').value;yaw=v==='front'?0:-.7;pitch=v==='top'?Math.PI/2:v==='front'?0:.55;draw();};
+canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId);};canvas.onpointermove=e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*.008;pitch=Math.max(-1.5,Math.min(1.55,pitch+(e.clientY-drag[1])*.008));drag=[e.clientX,e.clientY];draw();};canvas.onpointerup=canvas.onpointercancel=()=>drag=null;canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.4,Math.min(3,zoom*Math.exp(-e.deltaY*.001)));draw();},{passive:false});window.addEventListener('resize',draw);renderWaypoints();update();copy();
+})();
+</script></body></html>

@@ -1,0 +1,417 @@
+<div id="printer-cell-3d">
+  <style>
+    #printer-cell-3d {display:grid;min-width:0;gap:calc(var(--font-size-base)*.75);color:var(--foreground)}
+    #printer-cell-3d > * {min-width:0}
+    #printer-cell-3d .cell-top {display:flex;align-items:baseline;gap:calc(var(--font-size-base)*.7);flex-wrap:wrap;padding-right:90px}
+    #printer-cell-3d .cell-controls {display:flex;align-items:center;gap:calc(var(--font-size-base)*.5);flex-wrap:wrap}
+    #printer-cell-3d .cell-controls label {display:flex;align-items:center;gap:calc(var(--font-size-base)*.5)}
+    #printer-cell-3d .cell-viewport {position:relative;min-width:0;width:100%;height:clamp(370px,65vw,520px);overflow:hidden}
+    #printer-cell-3d canvas.cell-canvas {position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
+    #printer-cell-3d .cell-label {position:absolute;pointer-events:none;transform:translate(-50%,-50%);white-space:nowrap;color:var(--foreground);text-shadow:0 1px 3px var(--background),0 -1px 3px var(--background)}
+    #printer-cell-3d .cell-view-note {position:absolute;left:0;bottom:0;pointer-events:none;color:var(--muted-foreground)}
+    #printer-cell-3d .cell-current {min-height:calc(var(--font-size-base)*3.25);display:grid;gap:calc(var(--font-size-base)*.25)}
+    #printer-cell-3d .cell-foot {display:flex;justify-content:space-between;flex-wrap:wrap;gap:calc(var(--font-size-base)*.5)}
+    #printer-cell-3d .cell-loading {position:absolute;left:0;top:40%;width:100%;text-align:center}
+    #printer-cell-3d [hidden] {display:none}
+  </style>
+  <div class="cell-top"><h2>The printer cell, in 3D</h2><span class="text-small text-muted">Two plates · one continuous cycle</span></div>
+  <div class="cell-controls">
+    <button type="button" class="btn btn-primary" data-play disabled>Play 3D demo</button>
+    <button type="button" class="btn" data-step disabled>Next step</button>
+    <button type="button" class="btn btn-ghost" data-restart disabled>Restart</button>
+    <label class="text-small">Scenario <select class="form-select" aria-label="3D demo scenario"><option value="normal">Normal run</option><option value="stuck">Stuck part</option><option value="closed">Closed door test</option></select></label>
+    <label class="form-check"><input type="checkbox" class="form-check-input" data-smooth><span class="form-check-label text-small">Smooth motion</span></label>
+  </div>
+  <div class="cell-viewport" role="img" aria-label="Interactive 3D schematic of a printer, robot arm, two build plates, inspection station and four sorting bins">
+    <div class="cell-loading text-small" role="status">Loading 3D scene…</div>
+    <div class="cell-view-note text-small">Drag to orbit · scroll to zoom</div>
+  </div>
+  <div class="cell-current" aria-live="polite"><strong data-action>Ready to run</strong><span class="text-small text-muted" data-detail>Two clean plates and three queued print jobs.</span></div>
+  <div class="text-small" data-clearance role="status">Printer clearance checks · concept geometry only</div>
+  <div class="progress" role="progressbar" aria-label="3D demo progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress-bar" style="width:0%"></div></div>
+  <div class="cell-foot text-small"><span class="tabular-nums" data-counts>0 / 3 jobs · 0 / 12 parts sorted</span><span class="text-muted">Concept geometry · simulation only · ROS offline</span></div>
+  <script type="application/json" data-traces>{"normal":[{"state":"boot","op":"","plate":"","label":"","loc":{"A":"rack","B":"rack"},"parts":{"A":[],"B":[]},"loose":{"A":[],"B":[]},"bins":[0,0,0,0],"sorted":0,"completed":0,"mode":"idle","bed":25,"job":"","printProgress":0,"title":"Ready to run","detail":"Two empty plates, one printer, three queued jobs."},{"state":"dispatch","op":"inspect","plate":"B","label":"","loc":{"A":"rack","B":"rack"},"parts":{"A":[],"B":[]},"loose":{"A":[],"B":[]},"bins":[0,0,0,0],"sorted":0,"completed":0,"mode":"idle","bed":25,"job":"","printProgress":0,"title":"Camera checks plate B","detail":"Confirm the plate is empty before it can be reused."},{"state":"start","op":"install","plate":"A","label":"","loc":{"A":"printer","B":"rack"},"parts":{"A":[],"B":[]},"loose":{"A":[],"B":[]},"bins":[0,0,0,0],"sorted":0,"completed":0,"mode":"idle","bed":25,"job":"","printProgress":0,"title":"Load clean plate A","detail":"The robot seats the plate; the controller checks alignment and arm clearance."},{"state":"wait_print","op":"start","plate":"","label":"","loc":{"A":"printer","B":"rack"},"parts":{"A":[],"B":[]},"loose":{"A":[],"B":[]},"bins":[0,0,0,0],"sorted":0,"completed":0,"mode":"printing","bed":60,"job":"demo-001","printProgress":0,"title":"Start job 1 on plate A","detail":"The printer runs while the robot can work at the separate station."},{"state":"wait_print","op":"","plate":"","label":"","loc":{"A":"printer","B":"rack"},"parts":{"A":[],"B":[]},"loose":{"A":[],"B":[]},"bins":[0,0,0,0],"sorted":0,"completed":0,"mode":"printing","bed":60,"job":"demo-001","printProgress":0.08,"title":"Job 1 is printing","detail":"The robot stays out of the printer while it runs."},{"state":"wait_print","op":"","plate":"","label":"","loc":{"A":"printer","B":"rack"},"parts":{"A":[],"B":[]},"loose":{"A":[],"B":[]},"bins":[0,0,0,0],"sorted":0,"completed":0,"mode":"printing","bed":60,"job":"demo-001","printProgress":0.33,"title":"Job 1 is printing","detail":"The robot stays out of the printer while it runs."},{"state":"wait_print","op":"","plate":"","label":"","loc":{"A":"printer","B":"rack"},"parts":{"A":[],"B":[]},"loose":{"A":[],"B":[]},"bins":[0,0,0,0],"sorted":0,"completed":0,"mode":"printing","bed":60,"job":"demo-001","printProgress":0.75,"title":"Job 1 is printing","detail":"The robot stays out of the printer while it runs."},{"state":"wait_print","op":"","plate":"","label":"","loc":{"A":"printer","B":"rack"},"parts":{"A":["253","302","346","401"],"B":[]},"loose":{"A":[],"B":[]},"bins":[0,0,0,0],"sorted":0,"completed":0,"mode":"complete","bed":45,"job":"demo-001","printProgress":1,"title":"Wait for the bed to cool","detail":"The controller keeps the robot out until the simulated temperature is low enough."},{"state":"dispatch","op":"unload","plate":"A","label":"","loc":{"A":"station","B":"rack"},"parts":{"A":["253","302","346","401"],"B":[]},"loose":{"A":[],"B":[]},"bins":[0,0,0,0],"sorted":0,"completed":0,"mode":"idle","bed":30,"job":"","printProgress":1,"title":"Move finished plate A to the station","detail":"Printing is finished and the simulated bed has cooled."},{"state":"start","op":"install","plate":"B","label":"","loc":{"A":"station","B":"printer"},"parts":{"A":["253","302","346","401"],"B":[]},"loose":{"A":[],"B":[]},"bins":[0,0,0,0],"sorted":0,"completed":0,"mode":"idle","bed":30,"job":"","printProgress":1,"title":"Load clean plate B","detail":"The robot seats the plate; the controller checks alignment and arm clearance."},{"state":"inspect_finished","op":"start","plate":"","label":"","loc":{"A":"station","B":"printer"},"parts":{"A":["253","302","346","401"],"B":[]},"loose":{"A":[],"B":[]},"bins":[0,0,0,0],"sorted":0,"completed":0,"mode":"printing","bed":60,"job":"demo-002","printProgress":0,"title":"Start job 2 on plate B","detail":"The printer runs while the robot can work at the separate station."},{"state":"eject","op":"inspect","plate":"A","label":"","loc":{"A":"station","B":"printer"},"parts":{"A":["253","302","346","401"],"B":[]},"loose":{"A":[],"B":[]},"bins":[0,0,0,0],"sorted":0,"completed":0,"mode":"printing","bed":60,"job":"demo-002","printProgress":0.08,"title":"Camera checks plate A","detail":"Confirm each expected part is present."},{"state":"sort","op":"eject","plate":"A","label":"","loc":{"A":"station","B":"printer"},"parts":{"A":[],"B":[]},"loose":{"A":["253","302","346","401"],"B":[]},"bins":[0,0,0,0],"sorted":0,"completed":0,"mode":"printing","bed":60,"job":"demo-002","printProgress":0.17,"title":"Flex plate A to release the parts","detail":"Released parts are ready to be picked and sorted."},{"state":"sort","op":"sort","plate":"A","label":"253","loc":{"A":"station","B":"printer"},"parts":{"A":[],"B":[]},"loose":{"A":["302","346","401"],"B":[]},"bins":[1,0,0,0],"sorted":1,"completed":0,"mode":"printing","bed":60,"job":"demo-002","printProgress":0.25,"title":"Sort Wrench case into bin 1","detail":"The prototype assumes the released part has been located and identified."},{"state":"sort","op":"sort","plate":"A","label":"302","loc":{"A":"station","B":"printer"},"parts":{"A":[],"B":[]},"loose":{"A":["346","401"],"B":[]},"bins":[1,1,0,0],"sorted":2,"completed":0,"mode":"printing","bed":60,"job":"demo-002","printProgress":0.33,"title":"Sort Gearbox into bin 2","detail":"The prototype assumes the released part has been located and identified."},{"state":"sort","op":"sort","plate":"A","label":"346","loc":{"A":"station","B":"printer"},"parts":{"A":[],"B":[]},"loose":{"A":["401"],"B":[]},"bins":[1,1,1,0],"sorted":3,"completed":0,"mode":"printing","bed":60,"job":"demo-002","printProgress":0.42,"title":"Sort Light case into bin 3","detail":"The prototype assumes the released part has been located and identified."},{"state":"verify_clear","op":"sort","plate":"A","label":"401","loc":{"A":"station","B":"printer"},"parts":{"A":[],"B":[]},"loose":{"A":[],"B":[]},"bins":[1,1,1,1],"sorted":4,"completed":0,"mode":"printing","bed":60,"job":"demo-002","printProgress":0.5,"title":"Sort Hooks into bin 4","detail":"The prototype assumes the released part has been located and identified."},{"state":"clean","op":"inspect","plate":"A","label":"","loc":{"A":"station","B":"printer"},"parts":{"A":[],"B":[]},"loose":{"A":[],"B":[]},"bins":[1,1,1,1],"sorted":4,"completed":0,"mode":"printing","bed":60,"job":"demo-002","printProgress":0.58,"title":"Camera checks plate A","detail":"Confirm the plate is empty before it can be reused."},{"state":"store","op":"clean","plate":"A","label":"","loc":{"A":"station","B":"printer"},"parts":{"A":[],"B":[]},"loose":{"A":[],"B":[]},"bins":[1,1,1,1],"sorted":4,"completed":0,"mode":"printing","bed":60,"job":"demo-002","printProgress":0.67,"title":"Clean empty plate A","detail":"Wipe the plate, then inspect it again before storage."},{"state":"wait_print","op":"store","plate":"A","label":"","loc":{"A":"rack","B":"printer"},"parts":{"A":[],"B":[]},"loose":{"A":[],"B":[]},"bins":[1,1,1,1],"sorted":4,"completed":1,"mode":"printing","bed":60,"job":"demo-002","printProgress":0.75,"title":"Return clean plate A to the rack","detail":"It is ready to take the next job when the other plate finishes."},{"state":"wait_print","op":"","plate":"","label":"","loc":{"A":"rack","B":"printer"},"parts":{"A":[],"B":[]},"loose":{"A":[],"B":[]},"bins":[1,1,1,1],"sorted":4,"completed":1,"mode":"printing","bed":60,"job":"demo-002","printProgress":0.83,"title":"Job 2 is printing","detail":"The robot stays out of the printer while it runs."},{"state":"wait_print","op":"","plate":"","label":"","loc":{"A":"rack","B":"printer"},"parts":{"A":[],"B":["253","302","346","401"]},"loose":{"A":[],"B":[]},"bins":[1,1,1,1],"sorted":4,"completed":1,"mode":"complete","bed":45,"job":"demo-002","printProgress":1,"title":"Wait for the bed to cool","detail":"The controller keeps the robot out until the simulated temperature is low enough."},{"state":"dispatch","op":"unload","plate":"B","label":"","loc":{"A":"rack","B":"station"},"parts":{"A":[],"B":["253","302","346","401"]},"loose":{"A":[],"B":[]},"bins":[1,1,1,1],"sorted":4,"completed":1,"mode":"idle","bed":30,"job":"","printProgress":1,"title":"Move finished plate B to the station","detail":"Printing is finished and the simulated bed has cooled."},{"state":"start","op":"install","plate":"A","label":"","loc":{"A":"printer","B":"station"},"parts":{"A":[],"B":["253","302","346","401"]},"loose":{"A":[],"B":[]},"bins":[1,1,1,1],"sorted":4,"completed":1,"mode":"idle","bed":30,"job":"","printProgress":1,"title":"Load clean plate A","detail":"The robot seats the plate; the controller checks alignment and arm clearance."},{"state":"inspect_finished","op":"start","plate":"","label":"","loc":{"A":"printer","B":"station"},"parts":{"A":[],"B":["253","302","346","401"]},"loose":{"A":[],"B":[]},"bins":[1,1,1,1],"sorted":4,"completed":1,"mode":"printing","bed":60,"job":"demo-003","printProgress":0,"title":"Start job 3 on plate A","detail":"The printer runs while the robot can work at the separate station."},{"state":"eject","op":"inspect","plate":"B","label":"","loc":{"A":"printer","B":"station"},"parts":{"A":[],"B":["253","302","346","401"]},"loose":{"A":[],"B":[]},"bins":[1,1,1,1],"sorted":4,"completed":1,"mode":"printing","bed":60,"job":"demo-003","printProgress":0.08,"title":"Camera checks plate B","detail":"Confirm each expected part is present."},{"state":"sort","op":"eject","plate":"B","label":"","loc":{"A":"printer","B":"station"},"parts":{"A":[],"B":[]},"loose":{"A":[],"B":["253","302","346","401"]},"bins":[1,1,1,1],"sorted":4,"completed":1,"mode":"printing","bed":60,"job":"demo-003","printProgress":0.17,"title":"Flex plate B to release the parts","detail":"Released parts are ready to be picked and sorted."},{"state":"sort","op":"sort","plate":"B","label":"253","loc":{"A":"printer","B":"station"},"parts":{"A":[],"B":[]},"loose":{"A":[],"B":["302","346","401"]},"bins":[2,1,1,1],"sorted":5,"completed":1,"mode":"printing","bed":60,"job":"demo-003","printProgress":0.25,"title":"Sort Wrench case into bin 1","detail":"The prototype assumes the released part has been located and identified."},{"state":"sort","op":"sort","plate":"B","label":"302","loc":{"A":"printer","B":"station"},"parts":{"A":[],"B":[]},"loose":{"A":[],"B":["346","401"]},"bins":[2,2,1,1],"sorted":6,"completed":1,"mode":"printing","bed":60,"job":"demo-003","printProgress":0.33,"title":"Sort Gearbox into bin 2","detail":"The prototype assumes the released part has been located and identified."},{"state":"sort","op":"sort","plate":"B","label":"346","loc":{"A":"printer","B":"station"},"parts":{"A":[],"B":[]},"loose":{"A":[],"B":["401"]},"bins":[2,2,2,1],"sorted":7,"completed":1,"mode":"printing","bed":60,"job":"demo-003","printProgress":0.42,"title":"Sort Light case into bin 3","detail":"The prototype assumes the released part has been located and identified."},{"state":"verify_clear","op":"sort","plate":"B","label":"401","loc":{"A":"printer","B":"station"},"parts":{"A":[],"B":[]},"loose":{"A":[],"B":[]},"bins":[2,2,2,2],"sorted":8,"completed":1,"mode":"printing","bed":60,"job":"demo-003","printProgress":0.5,"title":"Sort Hooks into bin 4","detail":"The prototype assumes the released part has been located and identified."},{"state":"clean","op":"inspect","plate":"B","label":"","loc":{"A":"printer","B":"station"},"parts":{"A":[],"B":[]},"loose":{"A":[],"B":[]},"bins":[2,2,2,2],"sorted":8,"completed":1,"mode":"printing","bed":60,"job":"demo-003","printProgress":0.58,"title":"Camera checks plate B","detail":"Confirm the plate is empty before it can be reused."},{"state":"store","op":"clean","plate":"B","label":"","loc":{"A":"printer","B":"station"},"parts":{"A":[],"B":[]},"loose":{"A":[],"B":[]},"bins":[2,2,2,2],"sorted":8,"completed":1,"mode":"printing","bed":60,"job":"demo-003","printProgress":0.67,"title":"Clean empty plate B","detail":"Wipe the plate, then inspect it again before storage."},{"state":"wait_print","op":"store","plate":"B","label":"","loc":{"A":"printer","B":"rack"},"parts":{"A":[],"B":[]},"loose":{"A":[],"B":[]},"bins":[2,2,2,2],"sorted":8,"completed":2,"mode":"printing","bed":60,"job":"demo-003","printProgress":0.75,"title":"Return clean plate B to the rack","detail":"It is ready to take the next job when the other plate finishes."},{"state":"wait_print","op":"","plate":"","label":"","loc":{"A":"printer","B":"rack"},"parts":{"A":[],"B":[]},"loose":{"A":[],"B":[]},"bins":[2,2,2,2],"sorted":8,"completed":2,"mode":"printing","bed":60,"job":"demo-003","printProgress":0.83,"title":"Job 3 is printing","detail":"The robot stays out of the printer while it runs."},{"state":"wait_print","op":"","plate":"","label":"","loc":{"A":"printer","B":"rack"},"parts":{"A":["253","302","346","401"],"B":[]},"loose":{"A":[],"B":[]},"bins":[2,2,2,2],"sorted":8,"completed":2,"mode":"complete","bed":45,"job":"demo-003","printProgress":1,"title":"Wait for the bed to cool","detail":"The controller keeps the robot out until the simulated temperature is low enough."},{"state":"dispatch","op":"unload","plate":"A","label":"","loc":{"A":"station","B":"rack"},"parts":{"A":["253","302","346","401"],"B":[]},"loose":{"A":[],"B":[]},"bins":[2,2,2,2],"sorted":8,"completed":2,"mode":"idle","bed":30,"job":"","printProgress":1,"title":"Move finished plate A to the station","detail":"Printing is finished and the simulated bed has cooled."},{"state":"inspect_finished","op":"","plate":"","label":"","loc":{"A":"station","B":"rack"},"parts":{"A":["253","302","346","401"],"B":[]},"loose":{"A":[],"B":[]},"bins":[2,2,2,2],"sorted":8,"completed":2,"mode":"idle","bed":30,"job":"","printProgress":1,"title":"Ready to run","detail":"Two empty plates, one printer, three queued jobs."},{"state":"eject","op":"inspect","plate":"A","label":"","loc":{"A":"station","B":"rack"},"parts":{"A":["253","302","346","401"],"B":[]},"loose":{"A":[],"B":[]},"bins":[2,2,2,2],"sorted":8,"completed":2,"mode":"idle","bed":30,"job":"","printProgress":1,"title":"Camera checks plate A","detail":"Confirm each expected part is present."},{"state":"sort","op":"eject","plate":"A","label":"","loc":{"A":"station","B":"rack"},"parts":{"A":[],"B":[]},"loose":{"A":["253","302","346","401"],"B":[]},"bins":[2,2,2,2],"sorted":8,"completed":2,"mode":"idle","bed":30,"job":"","printProgress":1,"title":"Flex plate A to release the parts","detail":"Released parts are ready to be picked and sorted."},{"state":"sort","op":"sort","plate":"A","label":"253","loc":{"A":"station","B":"rack"},"parts":{"A":[],"B":[]},"loose":{"A":["302","346","401"],"B":[]},"bins":[3,2,2,2],"sorted":9,"completed":2,"mode":"idle","bed":30,"job":"","printProgress":1,"title":"Sort Wrench case into bin 1","detail":"The prototype assumes the released part has been located and identified."},{"state":"sort","op":"sort","plate":"A","label":"302","loc":{"A":"station","B":"rack"},"parts":{"A":[],"B":[]},"loose":{"A":["346","401"],"B":[]},"bins":[3,3,2,2],"sorted":10,"completed":2,"mode":"idle","bed":30,"job":"","printProgress":1,"title":"Sort Gearbox into bin 2","detail":"The prototype assumes the released part has been located and identified."},{"state":"sort","op":"sort","plate":"A","label":"346","loc":{"A":"station","B":"rack"},"parts":{"A":[],"B":[]},"loose":{"A":["401"],"B":[]},"bins":[3,3,3,2],"sorted":11,"completed":2,"mode":"idle","bed":30,"job":"","printProgress":1,"title":"Sort Light case into bin 3","detail":"The prototype assumes the released part has been located and identified."},{"state":"verify_clear","op":"sort","plate":"A","label":"401","loc":{"A":"station","B":"rack"},"parts":{"A":[],"B":[]},"loose":{"A":[],"B":[]},"bins":[3,3,3,3],"sorted":12,"completed":2,"mode":"idle","bed":30,"job":"","printProgress":1,"title":"Sort Hooks into bin 4","detail":"The prototype assumes the released part has been located and identified."},{"state":"clean","op":"inspect","plate":"A","label":"","loc":{"A":"station","B":"rack"},"parts":{"A":[],"B":[]},"loose":{"A":[],"B":[]},"bins":[3,3,3,3],"sorted":12,"completed":2,"mode":"idle","bed":30,"job":"","printProgress":1,"title":"Camera checks plate A","detail":"Confirm the plate is empty before it can be reused."},{"state":"store","op":"clean","plate":"A","label":"","loc":{"A":"station","B":"rack"},"parts":{"A":[],"B":[]},"loose":{"A":[],"B":[]},"bins":[3,3,3,3],"sorted":12,"completed":2,"mode":"idle","bed":30,"job":"","printProgress":1,"title":"Clean empty plate A","detail":"Wipe the plate, then inspect it again before storage."},{"state":"done","op":"store","plate":"A","label":"","loc":{"A":"rack","B":"rack"},"parts":{"A":[],"B":[]},"loose":{"A":[],"B":[]},"bins":[3,3,3,3],"sorted":12,"completed":3,"mode":"idle","bed":30,"job":"","printProgress":1,"title":"All three jobs completed","detail":"Twelve parts sorted. Both plates are clear and back in the rack."}],"stuck":[{"state":"boot","op":"","plate":"","label":"","loc":{"A":"rack","B":"rack"},"parts":{"A":[],"B":[]},"loose":{"A":[],"B":[]},"bins":[0,0,0,0],"sorted":0,"completed":0,"mode":"idle","bed":25,"job":"","printProgress":0,"title":"Ready to run","detail":"Two empty plates, one printer, three queued jobs."},{"state":"dispatch","op":"inspect","plate":"B","label":"","loc":{"A":"rack","B":"rack"},"parts":{"A":[],"B":[]},"loose":{"A":[],"B":[]},"bins":[0,0,0,0],"sorted":0,"completed":0,"mode":"idle","bed":25,"job":"","printProgress":0,"title":"Camera checks plate B","detail":"Confirm the plate is empty before it can be reused."},{"state":"start","op":"install","plate":"A","label":"","loc":{"A":"printer","B":"rack"},"parts":{"A":[],"B":[]},"loose":{"A":[],"B":[]},"bins":[0,0,0,0],"sorted":0,"completed":0,"mode":"idle","bed":25,"job":"","printProgress":0,"title":"Load clean plate A","detail":"The robot seats the plate; the controller checks alignment and arm clearance."},{"state":"wait_print","op":"start","plate":"","label":"","loc":{"A":"printer","B":"rack"},"parts":{"A":[],"B":[]},"loose":{"A":[],"B":[]},"bins":[0,0,0,0],"sorted":0,"completed":0,"mode":"printing","bed":60,"job":"demo-001","printProgress":0,"title":"Start job 1 on plate A","detail":"The printer runs while the robot can work at the separate station."},{"state":"wait_print","op":"","plate":"","label":"","loc":{"A":"printer","B":"rack"},"parts":{"A":[],"B":[]},"loose":{"A":[],"B":[]},"bins":[0,0,0,0],"sorted":0,"completed":0,"mode":"printing","bed":60,"job":"demo-001","printProgress":0.08,"title":"Job 1 is printing","detail":"The robot stays out of the printer while it runs."},{"state":"wait_print","op":"","plate":"","label":"","loc":{"A":"printer","B":"rack"},"parts":{"A":[],"B":[]},"loose":{"A":[],"B":[]},"bins":[0,0,0,0],"sorted":0,"completed":0,"mode":"printing","bed":60,"job":"demo-001","printProgress":0.33,"title":"Job 1 is printing","detail":"The robot stays out of the printer while it runs."},{"state":"wait_print","op":"","plate":"","label":"","loc":{"A":"printer","B":"rack"},"parts":{"A":[],"B":[]},"loose":{"A":[],"B":[]},"bins":[0,0,0,0],"sorted":0,"completed":0,"mode":"printing","bed":60,"job":"demo-001","printProgress":0.75,"title":"Job 1 is printing","detail":"The robot stays out of the printer while it runs."},{"state":"wait_print","op":"","plate":"","label":"","loc":{"A":"printer","B":"rack"},"parts":{"A":["253","302","346","401"],"B":[]},"loose":{"A":[],"B":[]},"bins":[0,0,0,0],"sorted":0,"completed":0,"mode":"complete","bed":45,"job":"demo-001","printProgress":1,"title":"Wait for the bed to cool","detail":"The controller keeps the robot out until the simulated temperature is low enough."},{"state":"dispatch","op":"unload","plate":"A","label":"","loc":{"A":"station","B":"rack"},"parts":{"A":["253","302","346","401"],"B":[]},"loose":{"A":[],"B":[]},"bins":[0,0,0,0],"sorted":0,"completed":0,"mode":"idle","bed":30,"job":"","printProgress":1,"title":"Move finished plate A to the station","detail":"Printing is finished and the simulated bed has cooled."},{"state":"start","op":"install","plate":"B","label":"","loc":{"A":"station","B":"printer"},"parts":{"A":["253","302","346","401"],"B":[]},"loose":{"A":[],"B":[]},"bins":[0,0,0,0],"sorted":0,"completed":0,"mode":"idle","bed":30,"job":"","printProgress":1,"title":"Load clean plate B","detail":"The robot seats the plate; the controller checks alignment and arm clearance."},{"state":"inspect_finished","op":"start","plate":"","label":"","loc":{"A":"station","B":"printer"},"parts":{"A":["253","302","346","401"],"B":[]},"loose":{"A":[],"B":[]},"bins":[0,0,0,0],"sorted":0,"completed":0,"mode":"printing","bed":60,"job":"demo-002","printProgress":0,"title":"Start job 2 on plate B","detail":"The printer runs while the robot can work at the separate station."},{"state":"eject","op":"inspect","plate":"A","label":"","loc":{"A":"station","B":"printer"},"parts":{"A":["253","302","346","401"],"B":[]},"loose":{"A":[],"B":[]},"bins":[0,0,0,0],"sorted":0,"completed":0,"mode":"printing","bed":60,"job":"demo-002","printProgress":0.08,"title":"Camera checks plate A","detail":"Confirm each expected part is present."},{"state":"sort","op":"eject","plate":"A","label":"","loc":{"A":"station","B":"printer"},"parts":{"A":["253"],"B":[]},"loose":{"A":["302","346","401"],"B":[]},"bins":[0,0,0,0],"sorted":0,"completed":0,"mode":"printing","bed":60,"job":"demo-002","printProgress":0.17,"title":"Flex plate A to release the parts","detail":"Released parts are ready to be picked and sorted."},{"state":"fault","op":"stop","plate":"","label":"","loc":{"A":"station","B":"printer"},"parts":{"A":["253"],"B":[]},"loose":{"A":["302","346","401"],"B":[]},"bins":[0,0,0,0],"sorted":0,"completed":0,"mode":"error","bed":60,"job":"demo-002","printProgress":0.25,"title":"Part stuck \u2014 stop the cell","detail":"Part 253 did not release. The controller stops the active print and requests operator help."}]}</script>
+  <script type="module">
+  const root=document.getElementById('printer-cell-3d');
+  const viewport=root.querySelector('.cell-viewport'),loading=root.querySelector('.cell-loading');
+  const play=root.querySelector('[data-play]'),step=root.querySelector('[data-step]'),restart=root.querySelector('[data-restart]'),selector=root.querySelector('select');
+  try {
+    const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js');
+    const data=JSON.parse(root.querySelector('[data-traces]').textContent);data.closed=data.normal;
+    const clearanceStatus=root.querySelector('[data-clearance]');
+    const action=root.querySelector('[data-action]'),detail=root.querySelector('[data-detail]'),counts=root.querySelector('[data-counts]'),progress=root.querySelector('[role="progressbar"]'),bar=root.querySelector('.progress-bar');
+    // Smooth movement was explicitly requested; playback still requires the Play button.
+    const smooth=root.querySelector('[data-smooth]');smooth.checked=true;
+    const vec=(x,y,z)=>new THREE.Vector3(x,y,z),ease=t=>{t=Math.max(0,Math.min(1,t));return Math.max(0,Math.min(1,t*t*t*(t*(t*6-15)+10)));};
+    const lerp=(a,b,t)=>a.clone().lerp(b,ease(t));
+    const scene=new THREE.Scene();
+    let needsRender=true;
+    let refreshLabelColors=()=>{};
+    const instanceId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+    const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+    renderer.setPixelRatio(Math.min(devicePixelRatio,1.15));renderer.setClearAlpha(0);
+    renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
+    renderer.outputColorSpace=THREE.SRGBColorSpace;
+    renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.9;
+    renderer.domElement.className='cell-canvas cursor-interaction';viewport.prepend(renderer.domElement);
+    const camera=new THREE.OrthographicCamera(-6,6,4,-4,.1,80);
+    let azimuth=.64,elevation=.66,zoom=1;
+    const target=vec(0,.8,.3);
+    const colorCanvas=document.createElement('canvas');colorCanvas.width=colorCanvas.height=1;
+    const colorContext=colorCanvas.getContext('2d',{willReadFrequently:true});
+    const probe=document.createElement('span');probe.style.visibility='hidden';probe.style.position='absolute';root.append(probe);
+    function cssColor(token){probe.style.color=`var(${token})`;colorContext.fillStyle=getComputedStyle(probe).color;colorContext.fillRect(0,0,1,1);const p=colorContext.getImageData(0,0,1,1).data;return new THREE.Color(`rgb(${p[0]},${p[1]},${p[2]})`);}
+    const materials=[];
+    function material(token,mixToken=null,mix=0,options={}){const m=new THREE.MeshStandardMaterial({roughness:.58,metalness:.16,...options});materials.push({m,token,mixToken,mix});return m;}
+    const body=material('--muted','--foreground',.09),edge=material('--border','--foreground',.12),metal=material('--foreground','--background',.30,{metalness:.45,roughness:.38});
+    const floor=material('--muted','--background',.25,{roughness:.95,metalness:0});
+    const plateTop=material('--muted','--foreground',.22,{metalness:.45,roughness:.7});
+    const plateMat={A:material('--viz-series-1',null,0,{metalness:.25}),B:material('--viz-series-2',null,0,{metalness:.25})};
+    const objectMat=material('--foreground','--background',.17,{roughness:.6,metalness:.05});
+    const glass=material('--foreground',null,0,{transparent:true,opacity:.055,depthWrite:false,roughness:.2,metalness:0});
+    const beamMat=material('--viz-series-3',null,0,{transparent:true,opacity:.10,depthWrite:false,side:THREE.DoubleSide,metalness:0});
+    const faultMat=material('--destructive',null,0,{emissiveIntensity:.15});
+    const ambient=new THREE.HemisphereLight(undefined,undefined,2.1);scene.add(ambient);
+    const sunlight=new THREE.DirectionalLight(undefined,3.5);sunlight.position.set(1,9,6);sunlight.castShadow=true;
+    sunlight.shadow.mapSize.set(512,512);Object.assign(sunlight.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:1,far:22});sunlight.shadow.bias=-.0005;sunlight.shadow.normalBias=.025;scene.add(sunlight);
+    const fillLight=new THREE.DirectionalLight(undefined,1.3);fillLight.position.set(-5,4,-4);scene.add(fillLight);
+    function theme(){
+      for(const entry of materials){const c=cssColor(entry.token);if(entry.mixToken)c.lerp(cssColor(entry.mixToken),entry.mix);entry.m.color.copy(c);}
+      const fg=cssColor('--foreground'),bg=cssColor('--background'),bright=fg.r+fg.g+fg.b>bg.r+bg.g+bg.b?fg:bg;
+      ambient.color.copy(bright);ambient.groundColor.copy(cssColor('--border'));sunlight.color.copy(bright);fillLight.color.copy(bright);
+      refreshLabelColors();
+      needsRender=true;
+    }
+    theme();new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['class','style','data-theme']});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',theme);
+    function mesh(geo,mat,parent=scene,x=0,y=0,z=0){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=!mat.transparent;m.receiveShadow=true;parent.add(m);return m;}
+    function box(w,h,d,x,y,z,mat=body,parent=scene){return mesh(new THREE.BoxGeometry(w,h,d),mat,parent,x,y,z);}
+    function cylinder(r,h,x,y,z,mat=metal,parent=scene){return mesh(new THREE.CylinderGeometry(r,r,h,24),mat,parent,x,y,z);}
+    function sphere(r,parent=scene){return mesh(new THREE.SphereGeometry(r,20,14),edge,parent);}
+    // Workbench, mounting hardware and a restrained floor grid.
+    box(9,.18,5.3,0,-.12,.25,floor);
+    box(9,.08,.08,0,-.24,2.86,edge);box(.08,.08,5.3,-4.48,-.24,.25,edge);box(.08,.08,5.3,4.48,-.24,.25,edge);
+    for(const x of [-4.05,4.05])for(const z of [-1.9,2.4])box(.12,1.15,.12,x,-.78,z,edge);
+    const printer=vec(-2.45,.66,-.65),station=vec(2.2,.46,-.65),rackA=vec(-2.5,.19,1.8),rackB=vec(-1,.19,1.8),home=vec(0,1.5,1.0);
+    // Enclosed printer, visible bed and a hinged transparent door.
+    const px=printer.x,pz=printer.z;
+    box(1.85,.20,1.8,px,.12,pz,body);box(1.85,.18,1.8,px,2.58,pz,body);
+    box(1.85,2.4,.07,px,1.35,pz-.87,body);
+    for(const x of [px-.88,px+.88])for(const z of [pz-.85,pz+.85])box(.09,2.4,.09,x,1.35,z,edge);
+    for(const x of [px-.88,px+.88])box(.035,2.2,1.6,x,1.35,pz,glass);
+    box(1.38,.08,1.3,px,.60,pz,edge);
+    for(const x of [px-.62,px+.62])cylinder(.025,1.9,x,1.35,pz-.64,metal);
+    box(1.6,.06,.06,px,1.7,pz,metal);
+    const nozzle=box(.22,.20,.22,px,1.55,pz,edge);
+    const nozzleTip=cylinder(.025,.10,px,1.41,pz,metal);
+    const door=new THREE.Group();door.position.set(px-.87,.25,pz+.90);scene.add(door);
+    box(1.72,2.13,.035,.86,1.08,0,glass,door);
+    for(const x of [0,1.72])box(.04,2.15,.04,x,1.08,0,edge,door);
+    for(const y of [0,2.15])box(1.75,.04,.04,.86,y,0,edge,door);
+    box(.055,.36,.09,1.58,1.05,.08,metal,door);
+    // Plate flex/clean station, rack slots and overhead inspection camera.
+    box(1.55,.18,1.42,station.x,.11,station.z,body);
+    for(const x of [station.x-.6,station.x+.6])box(.10,.27,1.2,x,.32,station.z,edge);
+    box(.10,2.4,.10,station.x,1.4,station.z-.85,edge);
+    box(.10,.10,1.05,station.x,2.55,station.z-.38,edge);
+    box(.36,.18,.30,station.x,2.47,station.z,body);
+    cylinder(.07,.08,station.x,2.34,station.z,metal);
+    const scanBeam=mesh(new THREE.ConeGeometry(.75,1.84,32,1,true),beamMat,scene,station.x,1.43,station.z);scanBeam.visible=false;
+    const wiper=box(1.25,.1,.12,station.x,.56,station.z+.55,metal);wiper.visible=false;
+    for(const pos of [rackA,rackB]){box(1.22,.12,1.19,pos.x,.08,pos.z,body);for(const z of [pos.z-.55,pos.z+.55])box(1.24,.09,.06,pos.x,.18,z,edge);}
+    const binPositions=[.8,1.6,2.4,3.2].map(x=>vec(x,.28,2));
+    for(const b of binPositions){box(.70,.05,.88,b.x,.04,b.z,floor);for(const x of [-.35,.35])box(.045,.40,.88,b.x+x,.23,b.z,body);for(const z of [-.44,.44])box(.73,.40,.045,b.x,.23,b.z+z,body);}
+    // Plate meshes can bend during ejection; rims keep A/B identity visible.
+    const plates={};
+    for(const id of ['A','B']){
+      const group=new THREE.Group();scene.add(group);
+      const geometry=new THREE.PlaneGeometry(1.10,1.04,18,14);geometry.rotateX(-Math.PI/2);
+      const surface=mesh(geometry,plateTop,group);surface.material.side=THREE.DoubleSide;
+      box(1.14,.022,1.08,0,-.015,0,plateMat[id],group);
+      box(.26,.025,.13,0,-.013,.60,plateMat[id],group);
+      plates[id]={group,surface,base:geometry.attributes.position.array.slice()};
+    }
+    function makePart(i,parent=scene,scale=1){
+      const g=new THREE.Group();parent.add(g);g.scale.setScalar(scale);
+      if(i===0){box(.35,.10,.10,0,.05,-.08,objectMat,g);box(.09,.10,.32,0,.05,.06,objectMat,g);}
+      if(i===1){box(.32,.28,.30,0,.14,0,objectMat,g);const ring=mesh(new THREE.TorusGeometry(.08,.025,10,20),metal,g,0,.295,0);ring.rotation.x=-Math.PI/2;}
+      if(i===2){cylinder(.16,.32,0,.16,0,objectMat,g);const ring=mesh(new THREE.TorusGeometry(.12,.025,10,24),metal,g,0,.335,0);ring.rotation.x=-Math.PI/2;}
+      if(i===3){box(.33,.12,.08,0,.06,-.12,objectMat,g);for(const x of [-.13,.13])box(.07,.12,.31,x,.06,0,objectMat,g);}
+      return g;
+    }
+    const labelIds=['253','302','346','401'],partModels={A:[],B:[]};
+    for(const id of ['A','B'])for(let i=0;i<4;i++)partModels[id].push(makePart(i));
+    const collected=[];
+    for(let i=0;i<4;i++){collected[i]=[];for(let n=0;n<3;n++){const model=makePart(i);model.position.copy(binPositions[i]).add(vec(n===1?.16:-.16,-.20,n===2?.17:-.17));model.rotation.y=0;collected[i].push(model);}}
+    // Articulated concept arm: two-link geometric IK plus wrist and gripper.
+    const base=vec(0,.1,.75),shoulder=vec(0,.72,.75);
+    cylinder(.34,.18,base.x,base.y,base.z,body);cylinder(.23,.34,base.x,.33,base.z,metal);box(.32,.38,.33,0,.55,.75,body);
+    const upper=cylinder(.12,1,0,0,0,metal),lower=cylinder(.105,1,0,0,0,metal);
+    const upperSleeve=cylinder(.15,1,0,0,0,body),lowerSleeve=cylinder(.13,1,0,0,0,body);
+    const joints=[sphere(.19),sphere(.16),sphere(.125)];
+    const gripper=new THREE.Group();scene.add(gripper);cylinder(.075,.12,0,-.06,0,edge,gripper);
+    for(const x of [-.09,.09]){box(.04,.16,.05,x,-.17,0,metal,gripper);box(.07,.035,.06,x*.8,-.245,0,edge,gripper);}
+    function link(model,a,b,fraction=1){model.position.copy(a).lerp(b,.5);model.scale.set(1,a.distanceTo(b)*fraction,1);model.quaternion.setFromUnitVectors(vec(0,1,0),b.clone().sub(a).normalize());}
+    function moveArm(tip){
+      const {elbow}=armPose(tip);
+      link(upper,shoulder,elbow);link(lower,elbow,tip);link(upperSleeve,shoulder,elbow,.68);link(lowerSleeve,elbow,tip,.63);
+      [shoulder,elbow,tip].forEach((p,i)=>joints[i].position.copy(p));gripper.position.copy(tip);
+    }
+    const faultRing=mesh(new THREE.TorusGeometry(.75,.025,12,64),faultMat,scene,station.x,.54,station.z);faultRing.rotation.x=-Math.PI/2;faultRing.visible=false;
+    const labels=[],labelTextureCache=new Map();
+    let viewW=736,viewH=480,labelWorldPixel=.015,lastHudTime=0;
+    function labelTexture(text){
+      const fg=cssColor('--foreground').getStyle(),bg=cssColor('--background').getStyle(),key=text+fg+bg;
+      if(labelTextureCache.has(key))return labelTextureCache.get(key);
+      const c=document.createElement('canvas'),ctx=c.getContext('2d');ctx.font='500 12px sans-serif';
+      const width=Math.ceil(ctx.measureText(text).width)+12;c.width=width*2;c.height=44;
+      ctx.scale(2,2);ctx.font='500 12px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=fg;
+      ctx.shadowColor=bg;ctx.shadowBlur=5;ctx.fillText(text,width/2,11);
+      const result={texture:new THREE.CanvasTexture(c),width,height:22};result.texture.colorSpace=THREE.SRGBColorSpace;labelTextureCache.set(key,result);return result;
+    }
+    function labelText(entry,text){
+      if(entry.text===text)return;entry.text=text;entry.node.textContent=text;
+      const image=labelTexture(text);entry.sprite.material.map=image.texture;entry.sprite.material.needsUpdate=true;
+      entry.width=image.width;entry.height=image.height;entry.sprite.scale.set(entry.width*labelWorldPixel,entry.height*labelWorldPixel,1);
+    }
+    function makeLabel(name,position){
+      const node=document.createElement('span');node.className='sr-only';viewport.append(node);
+      const sprite=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthTest:false,depthWrite:false}));sprite.renderOrder=10;scene.add(sprite);
+      const item={node,position,sprite,name,text:null};labels.push(item);labelText(item,name);return item;
+    }
+    makeLabel('X1C printer',vec(px,2.88,pz));makeLabel('Flex & inspect',vec(station.x,.18,-1.6));makeLabel('Plate rack',vec(-2,.02,2.65));
+    for(let i=0;i<4;i++)makeLabel('Bin '+(i+1),vec(binPositions[i].x,.02,2.67));
+    const plateLabels={A:makeLabel('A',vec(0,0,0)),B:makeLabel('B',vec(0,0,0))};
+    const bedLabel=makeLabel('Idle · 25 °C',vec(px,.1,.65));
+    refreshLabelColors=()=>{for(const entry of labels){const text=entry.text;entry.text=null;labelText(entry,text);}};
+    let scenario='normal',index=0,playing=false,stepping=false,queuedSteps=0,elapsed=0,animating=false,lastTime=0,prevTip=home.clone(),finalTip=home.clone(),motionPlan=null;
+    let current=data.normal[0],previous=current,guardMessage='';
+    // BEGIN printer clearance: conceptual scene units, not measured hardware dimensions.
+    const clearance=.06,gripHeight=.34;
+    const shell=[
+      ['left side',vec(px-.94,.15,pz-.94),vec(px-.82,2.68,pz+.94)],
+      ['right side',vec(px+.82,.15,pz-.94),vec(px+.94,2.68,pz+.94)],
+      ['rear panel',vec(px-.94,.15,pz-.94),vec(px+.94,2.68,pz-.80)],
+      ['roof',vec(px-.94,2.47,pz-.94),vec(px+.94,2.69,pz+.94)],
+      ['base',vec(px-.94,.02,pz-.94),vec(px+.94,.23,pz+.94)],
+      ['front sill',vec(px-.94,.15,pz+.80),vec(px+.94,.28,pz+.94)]
+    ];
+    function armPose(tip){
+      const delta=tip.clone().sub(shoulder),distance=delta.length(),direction=delta.clone().normalize();
+      // Keep the elbow toward the front of the workcell, rather than above the printer.
+      let up=vec(0,.22,1).addScaledVector(direction,-vec(0,.22,1).dot(direction));
+      if(up.length()<.001)up=vec(0,1,0).addScaledVector(direction,-direction.y);up.normalize();
+      const cosine=THREE.MathUtils.clamp((1.9*1.9+distance*distance-1.8*1.8)/(2*1.9*Math.max(.001,distance)),-1,1);
+      const elbow=shoulder.clone().addScaledVector(direction,cosine*1.9).addScaledVector(up,Math.sqrt(Math.max(0,1-cosine*cosine))*1.9);
+      return {tip,elbow,reachable:distance>=.15&&distance<=3.67};
+    }
+    function segmentBox(a,b,min,max,padding){
+      let enter=0,leave=1;
+      for(const axis of ['x','y','z']){
+        const lo=min[axis]-padding,hi=max[axis]+padding,d=b[axis]-a[axis];
+        if(Math.abs(d)<1e-10){if(a[axis]<lo||a[axis]>hi)return false;continue;}
+        let t0=(lo-a[axis])/d,t1=(hi-a[axis])/d;if(t0>t1)[t0,t1]=[t1,t0];
+        enter=Math.max(enter,t0);leave=Math.min(leave,t1);if(enter>leave)return false;
+      }
+      return true;
+    }
+    function overlapBox(center,half,min,max,padding){return ['x','y','z'].every(k=>center[k]+half[k]>=min[k]-padding&&center[k]-half[k]<=max[k]+padding);}
+    const doorAngle=()=>scenario==='closed'?0:-Math.PI/2;
+    function payloadEnvelopes(t){
+      const bodies=['A','B'].map(id=>{
+        const center=transfer(poseFrom(previous,id),poseFrom(current,id),t),height=(current.parts[id].length||previous.parts[id].length)? .38:.03;
+        center.y+=(height-.03)/2;
+        return {name:'Plate '+id,center,half:vec(.57,(height+.03)/2,.67)};
+      });
+      if(current.op==='sort')bodies.push({name:'Carried part',center:partTrajectory(labelIds.indexOf(current.label),t).add(vec(0,.18,0)),half:vec(.18,.20,.18)});
+      return bodies;
+    }
+    function collisionAt(t,pose,extraPadding=0,angle=doorAngle()){
+      if(!pose.reachable)return 'Arm reach limit';
+      const pad=clearance+extraPadding,bodies=payloadEnvelopes(t);
+      for(const [name,min,max] of shell){
+        if(segmentBox(shoulder,pose.elbow,min,max,.19+pad))return 'Upper arm / '+name;
+        if(segmentBox(pose.elbow,pose.tip,min,max,.16+pad))return 'Forearm / '+name;
+        if(segmentBox(pose.tip,pose.tip.clone().add(vec(0,-.26,0)),min,max,.125+pad))return 'Gripper / '+name;
+        for(const body of bodies)if(overlapBox(body.center,body.half,min,max,pad))return body.name+' / '+name;
+      }
+      // The hinged door is an oriented box, including its handle and frame.
+      const hinge=vec(px-.87,.25,pz+.90),rotation=new THREE.Matrix4().makeRotationY(-angle);
+      const local=p=>p.clone().sub(hinge).applyMatrix4(rotation),min=vec(-.025,-.02,-.04),max=vec(1.745,2.16,.13);
+      if(segmentBox(local(shoulder),local(pose.elbow),min,max,.19+pad))return 'Upper arm / door';
+      if(segmentBox(local(pose.elbow),local(pose.tip),min,max,.16+pad))return 'Forearm / door';
+      if(segmentBox(local(pose.tip),local(pose.tip.clone().add(vec(0,-.26,0))),min,max,.125+pad))return 'Gripper / door';
+      for(const body of bodies){
+        const c=Math.abs(Math.cos(angle)),s=Math.abs(Math.sin(angle));
+        if(overlapBox(local(body.center),vec(c*body.half.x+s*body.half.z,body.half.y,s*body.half.x+c*body.half.z),min,max,pad))return body.name+' / door';
+      }
+      return null;
+    }
+    function validateMotion(){
+      // Dense samples with extra inflation; this is a demo check, not a certified continuous checker.
+      for(let k=0;k<=2048;k++){const t=k/2048,hit=collisionAt(t,armPose(targetTip(current,t)),.02);if(hit)return hit+' at '+Math.round(t*100)+'% of the proposed move';}
+      return null;
+    }
+    const poseFrom=(frame,id)=>(frame.loc[id]==='printer'?printer:frame.loc[id]==='station'?station:id==='A'?rackA:rackB).clone();
+    // END printer clearance
+    const same=(a,b)=>a.distanceToSquared(b)<.00001;
+    function pose(frame,id){return(frame.loc[id]==='printer'?printer:frame.loc[id]==='station'?station:id==='A'?rackA:rackB).clone();}
+    const routeCache=new Map();
+    function curve(points){
+      const unique=points.filter((p,i)=>i===0||!same(p,points[i-1]));
+      if(unique.length===1)return {getLength:()=>0,getPointAt:()=>unique[0].clone()};
+      const path=new THREE.CatmullRomCurve3(unique,false,'centripetal');path.arcLengthDivisions=160;path.updateArcLengths();return path;
+    }
+    function straightRoute(points){
+      const lengths=points.slice(1).map((p,i)=>p.distanceTo(points[i])),total=lengths.reduce((a,b)=>a+b,0);
+      return {getLength:()=>total,getPointAt(u){let remaining=Math.max(0,Math.min(1,u))*total;for(let i=0;i<lengths.length;i++){if(remaining<=lengths[i]||i===lengths.length-1)return points[i].clone().lerp(points[i+1],ease(lengths[i]>1e-9?remaining/lengths[i]:1));remaining-=lengths[i];}return points[0].clone();}};
+    }
+    function transit(a,b){
+      const key=a.toArray().join(',')+'>'+b.toArray().join(',');if(routeCache.has(key))return routeCache.get(key);
+      const fromPrinter=same(a,printer),toPrinter=same(b,printer),frontZ=1.35;
+      const frontA=fromPrinter?vec(a.x,a.y,frontZ):a.clone().add(vec(0,.48,0));
+      const frontB=toPrinter?vec(b.x,b.y,frontZ):b.clone().add(vec(0,.48,0));
+      const high=Math.max(frontA.y,frontB.y)+.25;
+      const path=straightRoute([a,frontA,vec(frontA.x,high,Math.max(frontZ,frontA.z)),vec(frontB.x,high,Math.max(frontZ,frontB.z)),frontB,b]);routeCache.set(key,path);return path;
+    }
+    function approach(a,b){if(a.distanceTo(b)<.35)return curve([a,b]);const middle=a.clone().lerp(b,.5);middle.y=Math.max(a.y,b.y)+.3;return curve([a,middle,b]);}
+    function prepareMotion(){
+      const frame=current;motionPlan={};
+      if(['install','unload','store'].includes(frame.op)&&frame.plate){
+        const a=pose(previous,frame.plate),b=pose(frame,frame.plate),pick=a.clone().add(vec(0,gripHeight,0));
+        motionPlan.carry=transit(a,b);
+        motionPlan.approach=same(a,printer)?straightRoute([prevTip,vec(prevTip.x,prevTip.y,Math.max(1.35,prevTip.z)),vec(pick.x,pick.y,1.35),pick]):approach(prevTip,pick);
+        const released=b.clone().add(vec(0,gripHeight+.21,0));
+        const safe=frame.loc[frame.plate]==='printer'?vec(b.x,b.y+.65,1.25):b.clone().add(vec(0,.95,0));
+        motionPlan.retreat=frame.loc[frame.plate]==='printer'?straightRoute([released,vec(b.x,released.y,1.35),safe]):approach(released,safe);
+      }else if(frame.op==='sort'){
+        const i=labelIds.indexOf(frame.label),pick=station.clone().add(looseOffset(i));
+        const drop=collected[i][Math.max(0,frame.bins[i]-1)].position.clone();
+        const highA=pick.clone().add(vec(0,.62,0)),highB=drop.clone().add(vec(0,.62,0)),middle=highA.clone().lerp(highB,.5);middle.y+=.12;
+        motionPlan.part=curve([pick,highA,middle,highB,drop]);
+        motionPlan.approach=approach(prevTip,pick.clone().add(vec(0,.28,0)));
+        motionPlan.retreat=approach(drop.clone().add(vec(0,.48,0)),drop.clone().add(vec(0,.85,0)));
+      }else{
+        const desired=frame.op==='eject'?station.clone().add(vec(0,1.05,.7)):prevTip.clone();
+        motionPlan.general=approach(prevTip,desired);
+      }
+    }
+    function transfer(a,b,t){if(same(a,b))return a.clone();return transit(a,b).getPointAt(ease((t-.25)/.53));}
+    const attachedOffset=i=>vec((i%2?1:-1)*.27,.035,(i<2?-1:1)*.25);
+    const looseOffset=i=>vec((i%2?1:-1)*.43,.04,(i<2?-1:1)*.38);
+    function partTrajectory(i,t){return motionPlan.part.getPointAt(ease((t-.28)/.50));}
+    function targetTip(frame,t){
+      const carry=['install','unload','store'].includes(frame.op)&&frame.plate;
+      if(carry){
+        if(t<.25)return motionPlan.approach.getPointAt(ease(t/.25));
+        const point=motionPlan.carry.getPointAt(ease((t-.25)/.53)).add(vec(0,gripHeight,0));
+        if(t<.78)return point;if(t<.84)return point.add(vec(0,.21*ease((t-.78)/.06),0));
+        return motionPlan.retreat.getPointAt(ease((t-.84)/.16));
+      }
+      if(frame.op==='sort'){
+        const i=labelIds.indexOf(frame.label),point=partTrajectory(i,t).add(vec(0,.28,0));
+        if(t<.28)return motionPlan.approach.getPointAt(ease(t/.28));if(t<.78)return point;
+        if(t<.84)return point.add(vec(0,.20*ease((t-.78)/.06),0));
+        return motionPlan.retreat.getPointAt(ease((t-.84)/.16));
+      }
+      return motionPlan.general.getPointAt(ease(t));
+    }
+    function duration(frame){if(['install','unload','store'].includes(frame.op))return Math.max(5.8,motionPlan.approach.getLength()*2.5,motionPlan.carry.getLength()*1.18);if(frame.op==='sort')return Math.max(4.0,motionPlan.approach.getLength()*2.24,motionPlan.part.getLength()*1.25);if(frame.op==='eject')return 2.2;if(frame.op==='clean')return 2.4;if(!frame.op&&frame.mode==='printing')return 1.1;return 1.5;}
+    function draw(t){
+      const frame=current;
+      const printProgress=previous.job===frame.job?THREE.MathUtils.lerp(previous.printProgress,frame.printProgress,ease(t)):frame.printProgress;
+      for(const id of ['A','B']){
+        const a=pose(previous,id),b=pose(frame,id),position=transfer(a,b,t),plate=plates[id];plate.group.position.copy(position);
+        const bending=frame.op==='eject'&&frame.plate===id?Math.sin(Math.PI*t)*.16:0;
+        const attr=plate.surface.geometry.attributes.position;
+        if(plate.lastBend!==bending){for(let n=0;n<attr.count;n++)attr.setY(n,plate.base[n*3+1]+bending*(1-Math.pow(plate.base[n*3]/.55,2)));attr.needsUpdate=true;plate.surface.geometry.computeVertexNormals();plate.lastBend=bending;}
+        plateLabels[id].position.copy(position).add(vec(-.45,.13,.50));
+        for(let i=0;i<4;i++){
+          const model=partModels[id][i],label=labelIds[i];model.visible=false;model.rotation.set(0,0,0);model.scale.set(1,1,1);
+          if(frame.op==='sort'&&frame.plate===id&&frame.label===label){model.visible=t<.86;model.position.copy(partTrajectory(i,t));continue;}
+          if(frame.loose[id].includes(label)){
+            const start=position.clone().add(attachedOffset(i)),end=station.clone().add(looseOffset(i));
+            model.visible=true;model.position.copy(frame.op==='eject'?lerp(start,end,t):end);
+            if(frame.op==='eject')model.position.y+=Math.sin(Math.PI*t)*.30;
+          }else if(frame.parts[id].includes(label)){
+            model.visible=true;model.position.copy(position).add(attachedOffset(i));
+            if(frame.loc[id]==='printer'&&previous.job===frame.job)model.scale.y=Math.max(.015,printProgress);
+          }else if(frame.loc[id]==='printer'&&frame.job&&['printing','error'].includes(frame.mode)){
+            model.visible=true;model.position.copy(position).add(attachedOffset(i));model.scale.y=Math.max(.015,printProgress);
+          }
+        }
+      }
+      for(let i=0;i<4;i++){
+        const count=frame.op==='sort'&&labelIds[i]===frame.label&&t<.86?frame.bins[i]-1:frame.bins[i];
+        collected[i].forEach((model,n)=>model.visible=n<count);
+      }
+      // Door stays fixed during every motion; its open state is simulated, not a real sensor.
+      door.rotation.y=doorAngle();
+      if(frame.mode==='printing'){
+        nozzle.position.set(px+Math.sin(printProgress*Math.PI*8)*.38,.95+printProgress*.35,pz+Math.cos(printProgress*Math.PI*6)*.31);
+        nozzleTip.position.copy(nozzle.position).add(vec(0,-.15,0));
+      }else{nozzle.position.set(px,.95,pz-.45);nozzleTip.position.copy(nozzle.position).add(vec(0,-.15,0));}
+      scanBeam.visible=frame.op==='inspect'&&frame.plate&&frame.loc[frame.plate]==='station';
+      scanBeam.material.opacity=scanBeam.visible?.07+Math.sin(Math.PI*t)*.07:0;
+      wiper.visible=frame.op==='clean';wiper.position.z=station.z+Math.sin(t*Math.PI*4)*.45;
+      faultRing.visible=frame.state==='fault';
+      const tip=targetTip(frame,t);moveArm(tip);finalTip.copy(tip);
+      labelText(bedLabel,(viewW<480?'':(frame.mode==='printing'?'Printing':frame.mode==='error'?'Stopped':frame.mode==='complete'?'Cooling':'Idle')+' · ')+frame.bed+' °C');
+      for(const entry of labels){
+        entry.sprite.position.copy(entry.position);
+      }
+      renderer.render(scene,camera);
+      const now=performance.now();
+      if(now-lastHudTime>120||t===0||t===1){
+        lastHudTime=now;const text=`${t>=.89?frame.completed:previous.completed} / 3 jobs · ${t>=.86?frame.sorted:previous.sorted} / 12 parts sorted`;
+        if(counts.textContent!==text)counts.textContent=text;
+        const percentage=(index===0?0:index-1+t)/(data[scenario].length-1)*100;bar.style.width=Math.min(100,percentage)+'%';
+      }
+    }
+    function updateUI(){
+      needsRender=true;
+      action.textContent=current.title;detail.textContent=current.detail;action.style.color=current.state==='fault'?'var(--destructive)':'var(--foreground)';
+      counts.textContent=`${current.completed} / 3 jobs · ${current.sorted} / 12 parts sorted`;
+      if(guardMessage){action.textContent='Motion blocked';detail.textContent=guardMessage;}
+      play.textContent=guardMessage?'Motion blocked':playing?'Pause':index===data[scenario].length-1?'Replay':'Play 3D demo';play.disabled=Boolean(guardMessage);step.disabled=Boolean(guardMessage)||index===data[scenario].length-1;
+      clearanceStatus.textContent=guardMessage?'Rejected before movement · '+guardMessage:'Sampled printer clearance checks · door '+(scenario==='closed'?'closed':'held open')+' (simulated)';
+      clearanceStatus.style.color=guardMessage?'var(--destructive)':'var(--foreground)';
+      progress.setAttribute('aria-valuenow',Math.round(index/(data[scenario].length-1)*100));
+    }
+    function save(){}
+    function advance(){
+      if(guardMessage||index>=data[scenario].length-1)return;
+      const oldPrevious=previous,oldCurrent=current,oldPlan=motionPlan;
+      previous=current;current=data[scenario][index+1];prevTip.copy(finalTip);prepareMotion();
+      const problem=validateMotion();
+      if(problem){previous=oldPrevious;current=oldCurrent;motionPlan=oldPlan;guardMessage=problem;playing=false;stepping=false;animating=false;queuedSteps=0;updateUI();save();return;}
+      index++;elapsed=0;animating=true;updateUI();
+    }
+    function reset(){playing=false;stepping=false;queuedSteps=0;guardMessage='';index=0;current=previous=data[scenario][0];elapsed=0;animating=false;prevTip.copy(home);finalTip.copy(home);prepareMotion();updateUI();draw(1);save();}
+    function cameraPose(){const r=13;camera.position.set(target.x+Math.sin(azimuth)*Math.cos(elevation)*r,target.y+Math.sin(elevation)*r,target.z+Math.cos(azimuth)*Math.cos(elevation)*r);camera.lookAt(target);camera.zoom=zoom;camera.updateProjectionMatrix();labelWorldPixel=(camera.right-camera.left)/camera.zoom/viewW;for(const entry of labels)entry.sprite.scale.set(entry.width*labelWorldPixel,entry.height*labelWorldPixel,1);needsRender=true;}
+    function resize(){viewW=viewport.clientWidth;viewH=viewport.clientHeight;const aspect=viewW/viewH;const halfW=Math.max(5.2,3.65*aspect),halfH=halfW/aspect;Object.assign(camera,{left:-halfW,right:halfW,top:halfH,bottom:-halfH});for(const entry of labels)if(entry!==bedLabel)labelText(entry,viewW<480?entry.name.replace('X1C printer','X1C').replace('Flex & inspect','Station').replace('Plate rack','Rack').replace('Bin ',''):entry.name);cameraPose();renderer.setSize(viewW,viewH,false);draw(animating?Math.min(1,elapsed/duration(current)):1);}
+    new ResizeObserver(resize).observe(viewport);
+    const pointers=new Map();let lastPointer=null;
+    renderer.domElement.addEventListener('pointerdown',e=>{renderer.domElement.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);lastPointer=[e.clientX,e.clientY];});
+    renderer.domElement.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId)||!lastPointer)return;azimuth-=(e.clientX-lastPointer[0])*.008;elevation=Math.max(.25,Math.min(1.38,elevation+(e.clientY-lastPointer[1])*.006));lastPointer=[e.clientX,e.clientY];cameraPose();});
+    for(const event of ['pointerup','pointercancel'])renderer.domElement.addEventListener(event,e=>{pointers.delete(e.pointerId);lastPointer=null;});
+    renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.65,Math.min(1.7,zoom*Math.exp(-e.deltaY*.001)));cameraPose();},{passive:false});
+    renderer.domElement.addEventListener('dblclick',()=>{azimuth=.64;elevation=.66;zoom=1;cameraPose();});
+    play.addEventListener('click',()=>{stepping=false;queuedSteps=0;if(playing){playing=false;}else{if(index===data[scenario].length-1&&!animating)reset();playing=true;if(!animating)advance();}updateUI();save();});
+    step.addEventListener('click',()=>{playing=false;if(animating)queuedSteps=Math.min(queuedSteps+1,data[scenario].length-index-1);else advance();stepping=true;updateUI();save();});
+    smooth.addEventListener('change',()=>{needsRender=true;save();});
+    restart.addEventListener('click',reset);
+    selector.addEventListener('change',()=>{scenario=selector.value;reset();});
+    function restore(state){const s=state?.privateContent;if(s?.version!=='3d-clearance-1'||s.instance===instanceId||!data[s.scenario])return;playing=false;stepping=false;queuedSteps=0;guardMessage='';scenario=s.scenario;index=0;current=previous=data[scenario][0];selector.value=scenario;if(typeof s.smooth==='boolean')smooth.checked=s.smooth;animating=false;prevTip.copy(home);finalTip.copy(home);elapsed=0;prepareMotion();updateUI();}
+    prepareMotion();
+    function tick(now){
+      const dt=lastTime?Math.min(.05,(now-lastTime)/1000):0;lastTime=now;
+      if(animating&&(playing||stepping))elapsed+=dt;
+      const fraction=animating?Math.min(1,elapsed/duration(current)):1;
+      if((animating&&(playing||stepping))||needsRender){draw(smooth.checked?fraction:1);needsRender=false;}
+      if(animating&&(playing||stepping)&&fraction>=1){animating=false;stepping=false;if(playing&&index<data[scenario].length-1)advance();else if(queuedSteps>0&&index<data[scenario].length-1){queuedSteps--;advance();stepping=true;}else if(index===data[scenario].length-1){playing=false;updateUI();save();}}
+      requestAnimationFrame(tick);
+    }
+    play.disabled=step.disabled=restart.disabled=false;loading.hidden=true;updateUI();resize();requestAnimationFrame(tick);
+  }catch(error){loading.textContent='The 3D view could not load. '+error.message;loading.setAttribute('role','alert');}
+  </script>
+</div>

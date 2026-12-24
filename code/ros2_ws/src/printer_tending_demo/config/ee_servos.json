@@ -1,0 +1,14 @@
+{
+  "commissioned": false,
+  "port": "/dev/ttyUSB0",
+  "baud": 1000000,
+  "speed": 80,
+  "acceleration": 10,
+  "position_tolerance": 12,
+  "timeout_seconds": 8,
+  "mechanisms": {
+    "plate_clamp": {"servo_ids": [], "limits": [], "poses": {"open": [], "closed": []}},
+    "part_claw": {"servo_ids": [], "limits": [], "poses": {"open": [], "closed": []}},
+    "scraper": {"servo_ids": [], "limits": [], "poses": {"parked": [], "working": []}}
+  }
+}

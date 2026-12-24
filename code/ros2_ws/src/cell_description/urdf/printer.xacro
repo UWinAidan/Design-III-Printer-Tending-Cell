@@ -1,0 +1,118 @@
+<?xml version="1.0"?>
+<!-- Bambu X1C from the team's CAD (cad/PRINTER/Printer.stp, exterior only) plus optional AMS 2 Pro on top.
+     Printer frame: origin at the centre of the footprint on the table, +Z up, door/front facing -X.
+     Visual = CAD meshes. Collision = simple boxes taken from the CAD (fast for planning).
+     The CAD has no interior: the bed and the toolhead/gantry are placeholder boxes (MEASURE). -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="pbox" params="name size xyz">
+    <collision name="${name}">
+      <origin xyz="${xyz}"/>
+      <geometry><box size="${size}"/></geometry>
+    </collision>
+  </xacro:macro>
+
+  <xacro:macro name="x1c_printer" params="parent spec door_movable:=true door_angle:=0.0">
+    <xacro:property name="mesh_dir" value="package://cell_description/meshes"/>
+    <joint name="printer_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="printer"/>
+      <origin xyz="${spec['xyz'][0]} ${spec['xyz'][1]} ${spec['xyz'][2]}" rpy="0 0 ${spec['yaw']}"/>
+    </joint>
+
+    <link name="printer">
+      <visual>
+        <geometry><mesh filename="${mesh_dir}/printer_body.stl"/></geometry>
+        <material name="printer_grey"><color rgba="0.20 0.21 0.23 1"/></material>
+      </visual>
+      <!-- outer walls from the CAD (metres, printer frame) -->
+      <xacro:pbox name="base"        size="0.388 0.388 0.033"  xyz="0 0 0.0165"/>
+      <xacro:pbox name="wall_left"   size="0.388 0.006 0.462"  xyz="0 0.191 0.252"/>
+      <xacro:pbox name="wall_right"  size="0.388 0.006 0.462"  xyz="0 -0.191 0.252"/>
+      <xacro:pbox name="wall_back"   size="0.006 0.388 0.462"  xyz="0.191 0 0.252"/>
+      <xacro:pbox name="top_door"    size="0.388 0.388 0.012"  xyz="0 0 0.485"/>
+      <!-- front frame around the door opening (opening = door glass: y +-0.161, z 0.060 to 0.415) -->
+      <xacro:pbox name="front_post_left"  size="0.012 0.033 0.460" xyz="-0.188 0.1775 0.253"/>
+      <xacro:pbox name="front_post_right" size="0.012 0.033 0.460" xyz="-0.188 -0.1775 0.253"/>
+      <xacro:pbox name="front_sill"       size="0.012 0.388 0.060" xyz="-0.188 0 0.030"/>
+      <xacro:pbox name="front_header"     size="0.012 0.388 0.068" xyz="-0.188 0 0.449"/>
+      <!-- touchscreen sticks out of the front, spool holder out of the back -->
+      <xacro:pbox name="screen"       size="0.036 0.127 0.069" xyz="-0.212 0.079 0.4645"/>
+      <xacro:pbox name="spool_holder" size="0.089 0.050 0.015" xyz="0.2385 0.136 0.3305"/>
+      <!-- toolhead/gantry keep-out under the top (placeholder until the end G-code park position is set) -->
+      <xacro:pbox name="gantry_keepout" size="0.37 0.37 ${spec['gantry_keepout_height']}"
+                  xyz="0 0 ${0.479 - spec['gantry_keepout_height']/2}"/>
+    </link>
+
+    <!-- bed with build plate: height set by our end G-code (placeholder), front edge bed_front_gap behind the door plane (assumed) -->
+    <joint name="printer_bed_joint" type="fixed">
+      <parent link="printer"/>
+      <child link="printer_bed"/>
+      <origin xyz="${-0.194 + spec['bed_front_gap'] + spec['bed_size'][0]/2} 0 ${spec['bed_height']}"/>
+    </joint>
+    <link name="printer_bed">
+      <visual name="awb_10050_plate">
+        <origin xyz="0 0 0.000375"/>
+        <geometry><mesh filename="${mesh_dir}/awb_10050_plate.stl"/></geometry>
+        <material name="plate_gold"><color rgba="0.72 0.57 0.30 1"/></material>
+      </visual>
+      <visual>
+        <origin xyz="0 0 -0.004"/>
+        <geometry><box size="${spec['bed_size'][0]} ${spec['bed_size'][1]} 0.008"/></geometry>
+        <material name="bed_grey"><color rgba="0.55 0.57 0.60 1"/></material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 -0.004"/>
+        <geometry><box size="${spec['bed_size'][0]} ${spec['bed_size'][1]} 0.008"/></geometry>
+      </collision>
+    </link>
+
+    <!-- front door: hinged on the left side (seen from the front); opens outward with negative angles -->
+    <!-- door_movable:=true gives a slider in the viewer; for planning/control the door is fixed at door_angle
+         (no hardware publishes its state). 0 = closed, -1.75 = fully open. -->
+    <xacro:if value="${door_movable}">
+      <joint name="printer_front_door_joint" type="revolute">
+        <parent link="printer"/>
+        <child link="printer_front_door"/>
+        <origin xyz="-0.197 0.161 0"/>
+        <axis xyz="0 0 1"/>
+        <limit lower="-1.75" upper="0.0" effort="5" velocity="1.0"/>
+      </joint>
+    </xacro:if>
+    <xacro:unless value="${door_movable}">
+      <joint name="printer_front_door_joint" type="fixed">
+        <parent link="printer"/>
+        <child link="printer_front_door"/>
+        <origin xyz="-0.197 0.161 0" rpy="0 0 ${door_angle}"/>
+      </joint>
+    </xacro:unless>
+    <link name="printer_front_door">
+      <visual>
+        <geometry><mesh filename="${mesh_dir}/printer_front_door.stl"/></geometry>
+        <material name="door_glass"><color rgba="0.35 0.40 0.45 0.45"/></material>
+      </visual>
+      <collision>
+        <origin xyz="0 -0.1667 0.2375"/>
+        <geometry><box size="0.012 0.333 0.355"/></geometry>
+      </collision>
+    </link>
+
+    <xacro:if value="${spec['ams_on_top']}">
+      <joint name="ams_joint" type="fixed">
+        <parent link="printer"/>
+        <child link="ams"/>
+        <origin xyz="0 0 0.491"/>
+      </joint>
+      <link name="ams">
+        <visual>
+          <geometry><mesh filename="${mesh_dir}/ams_2_pro.stl"/></geometry>
+          <material name="ams_grey"><color rgba="0.80 0.82 0.85 1"/></material>
+        </visual>
+        <collision>
+          <origin xyz="0.0005 0 0.1385"/>
+          <geometry><box size="0.281 0.371 0.277"/></geometry>
+        </collision>
+      </link>
+    </xacro:if>
+  </xacro:macro>
+</robot>

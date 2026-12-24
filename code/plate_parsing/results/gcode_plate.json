@@ -1,0 +1,91 @@
+{
+  "labels": {
+    "253": "ALLEN,WRENCH,CASSING.stp",
+    "302": "DERVIED,GB",
+    "346": "CASE,LIGHT",
+    "401": "PADDLE_WALL,HOOKS"
+  },
+  "header": {
+    "model label id": ": 253,302,346,401",
+    "object max height": ": 6.20,57.80,30.00,26.40",
+    "nozzle_diameter = ": "0.6"
+  },
+  "objects": [
+    {
+      "label_id": "253",
+      "name": "ALLEN,WRENCH,CASSING.stp",
+      "first_layer_moves": 61,
+      "first_layer_area_mm2": 149.3,
+      "gcode_bbox_mm": [
+        35.1,
+        33.1,
+        94.0,
+        89.5
+      ],
+      "plate_json_bbox_mm": [
+        34.8,
+        34.7,
+        94.6,
+        91.8
+      ],
+      "plate_json_area_mm2": 200.8
+    },
+    {
+      "label_id": "302",
+      "name": "DERVIED,GB",
+      "first_layer_moves": 904,
+      "first_layer_area_mm2": 8168.4,
+      "gcode_bbox_mm": [
+        130.3,
+        153.9,
+        249.4,
+        253.5
+      ],
+      "plate_json_bbox_mm": [
+        130.1,
+        155.6,
+        249.7,
+        255.6
+      ],
+      "plate_json_area_mm2": 9301.7
+    },
+    {
+      "label_id": "346",
+      "name": "CASE,LIGHT",
+      "first_layer_moves": 1268,
+      "first_layer_area_mm2": 1865.6,
+      "gcode_bbox_mm": [
+        33.1,
+        163.8,
+        94.1,
+        225.0
+      ],
+      "plate_json_bbox_mm": [
+        33.0,
+        165.7,
+        94.3,
+        227.0
+      ],
+      "plate_json_area_mm2": 122.2
+    },
+    {
+      "label_id": "401",
+      "name": "PADDLE_WALL,HOOKS",
+      "first_layer_moves": 651,
+      "first_layer_area_mm2": 839.2,
+      "gcode_bbox_mm": [
+        170.0,
+        29.1,
+        232.6,
+        90.7
+      ],
+      "plate_json_bbox_mm": [
+        170.1,
+        31.0,
+        233.0,
+        93.0
+      ],
+      "plate_json_area_mm2": 223.6
+    }
+  ]
+}

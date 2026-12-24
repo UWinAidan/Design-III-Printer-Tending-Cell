@@ -1,0 +1,72 @@
+' UR7E_JOINT_FIX.iLogicVb  (Design III project)
+'
+' Repairs an arm built with the first version of UR7E_JOINT_SETUP.
+' That version held each joint with an axis mate AND a point mate. The two
+' overlap (both stop sideways sliding), so Inventor's solver could give up
+' and let links fly apart when a joint moved.
+'
+' This rule deletes the UR_Jn_point mates and replaces each with a flush
+' between two work planes square to the joint axis (UR_Jn_face). Axis mate +
+' flush + angle = exactly one rotation per joint, with nothing doubled up.
+'
+' Run once on ASSY_UR7E. It is safe to run again (it skips joints already fixed).
+
+Sub Main()
+    Dim asm As AssemblyDocument = ThisApplication.ActiveDocument
+    Dim def As AssemblyComponentDefinition = asm.ComponentDefinition
+    Dim tg As TransientGeometry = ThisApplication.TransientGeometry
+    Dim fixedCount As Integer = 0
+
+    For n As Integer = 1 To 6
+        Dim tag As String = "UR_J" & n
+        Dim pointMate As AssemblyConstraint = Nothing
+        Dim hasFlush As Boolean = False
+        For Each c As AssemblyConstraint In def.Constraints
+            If c.Name = tag & "_point" Then pointMate = c
+            If c.Name = tag & "_flush" Then hasFlush = True
+        Next
+        If hasFlush Then Continue For
+        If pointMate Is Nothing Then
+            MessageBox.Show("Could not find " & tag & "_point. Was UR7E_JOINT_SETUP run on this assembly?", "UR7e joint fix")
+            Exit Sub
+        End If
+
+        Dim occs() As ComponentOccurrence = {pointMate.OccurrenceOne, pointMate.OccurrenceTwo}
+        pointMate.Delete()
+
+        Dim prx(1) As Object
+        For s As Integer = 0 To 1
+            Dim pd As PartComponentDefinition = occs(s).Definition
+            Dim wp As WorkPoint = pd.WorkPoints.Item(tag & "_pt")
+            Dim wa As WorkAxis = pd.WorkAxes.Item(tag & "_axis")
+            Dim dirV As UnitVector = wa.Line.Direction
+            Dim refV As UnitVector
+            If Math.Abs(dirV.X) < 0.9 Then
+                refV = tg.CreateUnitVector(1, 0, 0)
+            Else
+                refV = tg.CreateUnitVector(0, 1, 0)
+            End If
+            Dim xV As UnitVector = dirV.CrossProduct(refV)
+            Dim yV As UnitVector = dirV.CrossProduct(xV)   ' x cross y = axis direction
+
+            Dim face As WorkPlane = Nothing
+            For Each w As WorkPlane In pd.WorkPlanes
+                If w.Name = tag & "_face" Then face = w
+            Next
+            If face Is Nothing Then
+                face = pd.WorkPlanes.AddFixed(wp.Point, xV, yV)
+                face.Name = tag & "_face"
+                face.Visible = False
+            End If
+            occs(s).CreateGeometryProxy(face, prx(s))
+        Next
+
+        Dim fl As FlushConstraint = def.Constraints.AddFlushConstraint(prx(0), prx(1), 0)
+        fl.Name = tag & "_flush"
+        fixedCount += 1
+    Next
+
+    asm.Update()
+    MessageBox.Show(fixedCount & " joint(s) fixed. Set the six joint parameters back to " & _
+        "0, -90, 0, -90, 0, 0 and check the arm is whole.", "UR7e joint fix")
+End Sub

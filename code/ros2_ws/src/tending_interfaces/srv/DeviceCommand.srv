@@ -1,0 +1,7 @@
+# Prototype transport envelope. Payload schema is validated in protocol.py.
+string command
+string payload_json
+---
+bool success
+string payload_json
+string message

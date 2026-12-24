@@ -1,0 +1,57 @@
+' EXPORT_OPEN_TO_STEP
+' Saves a STEP copy of every part and assembly open in Inventor (each open tab).
+' Each .stp goes next to its source file with the same name, e.g.
+'   cad/SCRAPER,AWB-10057.ipt -> cad/SCRAPER,AWB-10057.stp
+' An existing .stp of the same name is overwritten. Unsaved new files and drawings are skipped.
+' Run it from any open document: Manage > iLogic > Run External Rule (or add it as an external rule).
+
+Sub Main()
+    Dim stepAddIn As TranslatorAddIn = Nothing
+    Try
+        stepAddIn = ThisApplication.ApplicationAddIns.ItemById("{90AF7F40-0C01-11D5-8E83-0010B541CD80}")
+    Catch
+    End Try
+    If stepAddIn Is Nothing Then
+        MessageBox.Show("STEP translator add-in not found.", "Export to STEP")
+        Exit Sub
+    End If
+    If Not stepAddIn.Activated Then stepAddIn.Activate()
+
+    Dim done As New List(Of String)
+    Dim skipped As New List(Of String)
+    Dim failed As New List(Of String)
+
+    For Each doc As Document In ThisApplication.Documents.VisibleDocuments
+        Dim name As String = doc.DisplayName
+        If doc.DocumentType <> DocumentTypeEnum.kPartDocumentObject AndAlso _
+           doc.DocumentType <> DocumentTypeEnum.kAssemblyDocumentObject Then
+            skipped.Add(name & " (not a part or assembly)")
+            Continue For
+        End If
+        If String.IsNullOrEmpty(doc.FullFileName) Then
+            skipped.Add(name & " (never saved)")
+            Continue For
+        End If
+
+        Dim stepPath As String = System.IO.Path.ChangeExtension(doc.FullFileName, ".stp")
+        Try
+            Dim ctx As TranslationContext = ThisApplication.TransientObjects.CreateTranslationContext()
+            ctx.Type = IOMechanismEnum.kFileBrowseIOMechanism
+            Dim opts As NameValueMap = ThisApplication.TransientObjects.CreateNameValueMap()
+            If stepAddIn.HasSaveCopyAsOptions(doc, ctx, opts) Then
+                opts.Value("ApplicationProtocolType") = 3   ' AP 214
+            End If
+            Dim target As DataMedium = ThisApplication.TransientObjects.CreateDataMedium()
+            target.FileName = stepPath
+            stepAddIn.SaveCopyAs(doc, ctx, opts, target)
+            done.Add(System.IO.Path.GetFileName(stepPath))
+        Catch ex As Exception
+            failed.Add(name & ": " & ex.Message)
+        End Try
+    Next
+
+    Dim msg As String = "Saved " & done.Count & " STEP file(s):" & vbCrLf & String.Join(vbCrLf, done)
+    If skipped.Count > 0 Then msg &= vbCrLf & vbCrLf & "Skipped:" & vbCrLf & String.Join(vbCrLf, skipped)
+    If failed.Count > 0 Then msg &= vbCrLf & vbCrLf & "Failed:" & vbCrLf & String.Join(vbCrLf, failed)
+    MessageBox.Show(msg, "Export to STEP")
+End Sub

@@ -1,0 +1,8 @@
+{
+  "bins": {"253": "wrench_parts", "302": "gearbox_parts", "346": "light_cases", "401": "paddle_parts"},
+  "jobs": [
+    {"id": "ros-demo-001", "material": "PLA", "print_file": "data/TESTING,1,2.gcode.3mf", "expected_map": "data/gcode_plate.json"},
+    {"id": "ros-demo-002", "material": "PLA", "print_file": "data/TESTING,1,2.gcode.3mf", "expected_map": "data/gcode_plate.json"},
+    {"id": "ros-demo-003", "material": "PLA", "print_file": "data/TESTING,1,2.gcode.3mf", "expected_map": "data/gcode_plate.json"}
+  ]
+}

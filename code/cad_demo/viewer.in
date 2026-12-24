@@ -1,0 +1,190 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Design III | December 6 CAD · AWB-10052</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101a26;color:#f1f6fa;font:15px system-ui;display:grid;grid-template-columns:1fr 316px;height:100dvh}
+main{position:relative;min-width:0;background:radial-gradient(ellipse at center,#fff,#dce6ee);color:#172d40}
+canvas{width:100%;height:100%;position:absolute;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+header,footer{position:absolute;left:4%;pointer-events:none}header{top:4%}footer{bottom:3%;font-size:13px}
+small{font:bold 11px monospace;letter-spacing:1.6px;color:#59dfc6}header small{color:#007967}
+h1{font-size:clamp(20px,2.5vw,34px);margin:5px 0}aside{padding:26px 22px;overflow:auto}h2{margin:6px 0 18px;font-size:23px}
+section{border-top:1px solid #344354;padding:15px 0}button{background:#243649;color:inherit;border:1px solid #415367;padding:10px;border-radius:7px;cursor:pointer;font:600 14px system-ui;flex:1}
+button:hover,button.active{border-color:#59dfc6;color:#59dfc6}div{display:flex;gap:7px}input{accent-color:#4edcc0;width:100%;margin:14px 0}output{float:right;color:#59dfc6;font:15px monospace}
+#play{width:100%;background:#59dfc6;color:#102434;margin:18px 0 9px}p{color:#abbccc;font-size:13px;line-height:1.5}
+@media(max-width:760px){body{grid-template-columns:1fr;grid-template-rows:50dvh 50dvh}aside{padding:15px}footer{font-size:11px}}
+</style>
+<main><canvas></canvas><header><small id="tag"></small><h1 id="title"></h1><span id="state">Preparing CAD…</span></header>
+<footer>Drag to orbit &nbsp; / &nbsp; Scroll to zoom &nbsp; / &nbsp; Double-click to fit</footer></main>
+<aside><small>DESIGN III &nbsp; / &nbsp; SIMULATION</small><h2>Motion controls</h2>
+<div><button id="tool">Tool</button><button id="printer">Printer</button></div>
+<p>6 Dec 2026 · a980d9a</p>
+<div><button id="pose">CAD pose</button><button id="inspect">Show gears</button></div>
+<article></article>
+<div><button id="fit">Fit view</button><button id="top">Top view</button></div>
+<button id="play">▶ &nbsp; Play demonstration</button>
+<div><button id="reset">Reset assembly</button></div>
+<p>Percent open is illustrative. CAD pose approximates the saved assembly. Fasteners are simplified. No hardware control or collision checks.</p></aside>
+<script>
+const $=s=>document.querySelector(s),canvas=$('canvas')
+const gl=canvas.getContext('webgl',{antialias:true})
+const meshes=[]
+function shader(type,src){
+ const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh)
+ if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh))
+ return sh
+}
+async function init(){
+ if(!gl)throw Error('Enable WebGL in Chrome or Edge')
+ const program=gl.createProgram()
+ gl.attachShader(program,shader(gl.VERTEX_SHADER,`
+ attribute vec3 pos,normal;
+ uniform vec3 pivot,offset,center,right,up,eye;
+ uniform vec2 scale;uniform float angle,axisY;
+ varying vec3 n;
+ vec3 rotate(vec3 p){
+ float c=cos(angle),s=sin(angle);
+ if(axisY>0.5)return vec3(c*p.x+s*p.z,p.y,c*p.z-s*p.x);
+ return vec3(c*p.x-s*p.y,s*p.x+c*p.y,p.z);}
+ void main(){
+ vec3 v=rotate(pos-pivot)+pivot+offset-center;
+ gl_Position=vec4(dot(v,right)*scale.x,dot(v,up)*scale.y,-dot(v,eye)/1800.,1.);
+ vec3 a=rotate(normal);n=vec3(dot(a,right),dot(a,up),dot(a,eye));}`))
+ gl.attachShader(program,shader(gl.FRAGMENT_SHADER,`
+ precision mediump float;
+ varying vec3 n;uniform vec3 tint;
+ void main(){
+ vec3 a=n.z<0.?-n:n;
+ float d=max(0.,dot(a,normalize(vec3(-.45,.78,.63))));
+ float h=pow(max(0.,dot(a,normalize(vec3(-.3,.42,1.)))),24.);
+ gl_FragColor=vec4(tint*(.44+.56*d+.12*a.z)+vec3(.23*h),1.);}`))
+ gl.linkProgram(program)
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
+ gl.useProgram(program);gl.enable(gl.DEPTH_TEST)
+ for(const k of 'pivot offset center right up eye scale angle axisY tint'.split(' '))u[k]=gl.getUniformLocation(program,k)
+ for(const [k,name] of ['pos','normal'].entries()){
+   const loc=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(loc);attrs.push(loc)
+ }
+ for(const [name,str] of /*MESHES*/){
+   const stream=new Blob([Uint8Array.from(atob(str),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))
+   const a=new Float32Array(await new Response(stream).arrayBuffer()),v=new Float32Array(a.length*2)
+   for(let i=0;i<a.length;i+=9){
+     const [x,y,z,X,Y,Z,l,m,r]=a.subarray(i,i+9)
+     const A=(Y-y)*(r-z)-(Z-z)*(m-y),B=(Z-z)*(l-x)-(X-x)*(r-z),C=(X-x)*(m-y)-(Y-y)*(l-x),len=Math.hypot(A,B,C)||1
+     for(let j=i;j<i+9;j+=3)v.set([a[j],a[j+1],a[j+2],A/len,B/len,C/len],2*j)
+   }
+   const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,v,gl.STATIC_DRAW)
+   meshes.push({name,buf,count:a.length/3})
+ }
+ ready=true;draw()
+}
+</script>
+<script>
+const u={},attrs=[],names=['Part claw','Bed clamp','X1C door'],values=[1,0,0],targets=[...values]
+const views=[
+ [[-60,-98,28],198,-2.1,1.27],
+ [[91,0,4],150,-1.25,.29],
+ [[-117,0,240],870,-2.58,.35],
+ [[48,-26,15],424,-1.32,1.03]]
+let focus=3,center,size,az,el,zoom,ready=false,playing=false,step=0,deadline=0,inspect=false
+function view(i){
+ focus=i;[center,size,az,el]=views[i];zoom=1
+ $('#title').textContent=names[i]||'End effector'
+ $('#tag').textContent=i===2?'BAMBU LAB   /   X1 CARBON':'AWB–10052   /   TOOL ASSEMBLY'
+ $('#printer').classList.toggle('active',i===2);$('#tool').classList.toggle('active',i!==2)
+ draw()
+}
+const colors={housing:[.24,.43,.59],driveL:[.68,.75,.82],driveR:[.68,.75,.82],base:[.19,.31,.46],blade:[.53,.65,.74],printer:[.77,.81,.85],door:[.18,.38,.46],clamp:[1,.57,.15],metal:[.72,.79,.85]}
+const {sin,cos}=Math
+// Parallel four-bar motion in the export's XY plane. Each finger follows
+// the displacement of its drive pin while keeping its original orientation.
+function pose(name){
+ let pivot=[0,0,0],offset=[0,0,0],angle=0,y=0
+ // Equal and opposite gear travel about the December saved pin locations.
+ const delta=.118-.338*values[0]
+ const left=name.endsWith('L'),a=left?.09936+delta:-.34601-delta
+ const drive=left?[-53.025,-63.842,0]:[-28.776,-77.842,0]
+ const pin=left?[-84.5,-96]:[-38.31,-121.82]
+ if(/^(drive|gear)/.test(name)){pivot=drive;angle=a}
+ if(name.startsWith('idler')){pivot=left?[-67.2,-38.4,0]:[.37,-77.35,0];angle=a}
+ if(/^(jaw|pins)/.test(name)){
+   const x=pin[0]-drive[0],b=pin[1]-drive[1]
+   offset=[(cos(a)-1)*x-sin(a)*b,sin(a)*x+(cos(a)-1)*b,0]
+ }
+ if(name.startsWith('clamp')){pivot=[64,0,2];angle=.48*values[1];y=1}
+ if(name==='door'){offset=[-197,161,0];angle=-1.75*values[2]}
+ return {pivot,offset,angle,y}
+}
+function draw(){
+ if(!ready)return
+ const w=canvas.width,h=canvas.height,k=2*zoom/Math.min(w,h)/size
+ gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+ gl.uniform3fv(u.center,center);gl.uniform2f(u.scale,k*h,k*w)
+ gl.uniform3f(u.right,-sin(az),cos(az),0)
+ gl.uniform3f(u.up,-cos(az)*sin(el),-sin(az)*sin(el),cos(el))
+ gl.uniform3f(u.eye,cos(az)*cos(el),sin(az)*cos(el),sin(el))
+ for(const {name,buf,count} of meshes){
+   if((focus===2)!==(['door','printer'].includes(name)))continue
+   if(inspect&&focus===0&&!/^(gear|drive|jaw|idler|pins)/.test(name))continue
+   const {pivot,offset,angle,y}=pose(name)
+   gl.uniform3fv(u.pivot,pivot);gl.uniform3fv(u.offset,offset);gl.uniform1f(u.angle,angle);gl.uniform1f(u.axisY,y)
+   gl.uniform3fv(u.tint,colors[name]||(/pins|Pins/.test(name)?colors.metal:name.startsWith('jaw')?[.04,.82,.71]:[.98,.55,.15]))
+   gl.bindBuffer(gl.ARRAY_BUFFER,buf)
+   attrs.forEach((loc,i)=>gl.vertexAttribPointer(loc,3,gl.FLOAT,false,24,i*12))
+   gl.drawArrays(gl.TRIANGLES,0,count)
+ }
+ $('#state').textContent=playing?'Demonstration  /  '+step+' of 6':inspect&&focus===0?'Isolated claw linkage':focus===3?'December assembly · Kinematic preview':'Simulated travel'
+}
+function stop(){playing=false;$('#play').textContent='▶  Play demonstration';draw()}
+function select(i){stop();view(i)}
+const rows=names.map((name,i)=>{
+ const s=document.createElement('section')
+ s.innerHTML='<output></output><b>'+name+'</b><input type="range" min="0" max="100" aria-label="'+name+' opening"><div><button>Close</button><button>Open</button></div>'
+ $('article').append(s)
+ const slider=s.querySelector('input'),label=s.querySelector('output')
+ s.querySelector('b').onclick=()=>select(i)
+ slider.oninput=()=>{stop();if(focus!==i)view(i);values[i]=targets[i]=slider.value/100;update();draw()}
+ s.querySelectorAll('button').forEach((b,j)=>b.onclick=()=>{stop();if(focus!==i)view(i);targets[i]=j})
+ return {slider,label}
+})
+function update(){rows.forEach(({slider,label},i)=>{slider.value=Math.round(values[i]*100);label.value=slider.value+'%'})}
+$('#tool').onclick=()=>select(3);$('#printer').onclick=()=>select(2)
+$('#fit').onclick=canvas.ondblclick=()=>view(focus)
+$('#top').onclick=()=>{az=-Math.PI/2;el=Math.PI/2;draw()}
+function isolate(on){
+ inspect=on
+ $('#inspect').textContent=on?'Show all':'Show gears'
+}
+$('#inspect').onclick=()=>{stop();isolate(!inspect);view(0)}
+$('#pose').onclick=()=>{
+ stop();isolate(false)
+ values.splice(0,3,.118/.338,(Math.asin(.521132)-Math.asin(.21294776))/.48,0)
+ targets.splice(0,3,...values);update();view(3)
+ $('#state').textContent='Saved CAD pose · approximate'
+}
+$('#reset').onclick=()=>{stop();isolate(false);values.splice(0,3,1,0,0);targets.splice(0,3,...values);update();view(3)}
+$('#play').onclick=()=>{
+ if(playing)return stop()
+ $('#reset').click();playing=true;step=0;deadline=0;$('#play').textContent='Stop demonstration'
+}
+canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
+canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId)){az-=e.movementX*.008;el=Math.max(-1.57,Math.min(1.57,el+e.movementY*.008));draw()}}
+canvas.onwheel=e=>{e.preventDefault();zoom=Math.min(6,Math.max(.35,zoom*Math.exp(-e.deltaY*.001)));draw()}
+new ResizeObserver(()=>{
+ const d=Math.min(devicePixelRatio,2)
+ canvas.width=canvas.clientWidth*d;canvas.height=canvas.clientHeight*d;draw()
+}).observe(canvas)
+let last=0
+function tick(t){
+ const dt=Math.min(60,t-last)/1250;last=t
+ if(ready&&playing&&t>=deadline){
+   if(step===6){stop();view(3)}
+   else{const i=Math.floor(step/2);targets[i]=1-targets[i];step++;view(i);deadline=t+2350}
+ }
+ let dirty=false
+ targets.forEach((x,i)=>{const d=x-values[i];if(d){dirty=true;values[i]+=Math.sign(d)*Math.min(dt,Math.abs(d))}})
+ if(dirty){update();draw()}
+ requestAnimationFrame(tick)
+}
+view(3);update();requestAnimationFrame(tick)
+init().catch(e=>{$('#state').textContent=e.message;console.error(e)})
+</script>
